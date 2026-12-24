@@ -154,6 +154,26 @@ function calcOrdinaryTax(
 }
 
 /**
+ * Portion of Social Security benefits that is taxable (IRS Pub. 915, Worksheet 1).
+ * Up to 50% is taxable between the two thresholds. Above the second, 85% of the
+ * excess is added on top of the first tier. Never more than 85% of benefits.
+ */
+export function calcTaxableSocialSecurity(
+  ssIncome: number,
+  provisionalIncome: number,
+  filingStatus: FilingStatus,
+): number {
+  const [base, upper] =
+    filingStatus === "mfj" ? [32000, 44000] : [25000, 34000];
+  const firstTier = Math.min(
+    ssIncome * 0.5,
+    Math.max(0, Math.min(provisionalIncome, upper) - base) * 0.5,
+  );
+  const secondTier = Math.max(0, provisionalIncome - upper) * 0.85;
+  return Math.min(ssIncome * 0.85, firstTier + secondTier);
+}
+
+/**
  * Compute total federal income tax for a given year.
  * Accounts for: 401k withdrawals, pension, other income, SS taxation (up to 85%), and brokerage gains (LTCG).
  * Note: early withdrawal penalty is separate (calcEarlyWithdrawalPenalty).
@@ -178,16 +198,11 @@ function calcAnnualTax(
     pensionIncome +
     otherIncome +
     ssIncome / 2;
-  let ssTaxable = 0;
-  if (provisionalIncome > 34000 && filingStatus === "single") {
-    ssTaxable = Math.min(ssIncome * 0.85, (provisionalIncome - 34000) * 0.85);
-  } else if (provisionalIncome > 25000 && filingStatus === "single") {
-    ssTaxable = Math.min(ssIncome * 0.5, (provisionalIncome - 25000) * 0.5);
-  } else if (provisionalIncome > 44000 && filingStatus === "mfj") {
-    ssTaxable = Math.min(ssIncome * 0.85, (provisionalIncome - 44000) * 0.85);
-  } else if (provisionalIncome > 32000 && filingStatus === "mfj") {
-    ssTaxable = Math.min(ssIncome * 0.5, (provisionalIncome - 32000) * 0.5);
-  }
+  const ssTaxable = calcTaxableSocialSecurity(
+    ssIncome,
+    provisionalIncome,
+    filingStatus,
+  );
 
   // Ordinary income = 401k + taxable SS + pension + other, less standard deduction
   const ordinaryIncome = Math.max(

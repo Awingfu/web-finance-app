@@ -238,6 +238,26 @@ describe("computePaycheck", () => {
       expect(r.isSocialSecurityMaxed).toBe(true);
     });
 
+    it("medical, commuter, and HSA deductions reduce FICA wages; 401k and other pre-tax do not", () => {
+      const r = computePaycheck(
+        makeInputs({
+          salary: 100000,
+          t401kContribution: 10,
+          medicalContribution: 200,
+          medicalContributionFrequency: FREQUENCIES.MONTH,
+          commuterContribution: 100,
+          commuterContributionFrequency: FREQUENCIES.MONTH,
+          hsaContribution: 300,
+          hsaContributionFrequency: FREQUENCIES.MONTH,
+          otherPreTaxContribution: 50,
+          otherPreTaxContributionFrequency: FREQUENCIES.MONTH,
+        }),
+      );
+      // 100,000 - (200 + 100 + 300) * 12 = 92,800
+      expect(r.taxTableMap["Social Security"][0]).toBeCloseTo(92800 * 0.062);
+      expect(r.taxTableMap["Medicare"][0]).toBeCloseTo(92800 * 0.0145);
+    });
+
     it("key includes the dagger icon when maxed", () => {
       const r = computePaycheck(makeInputs({ salary: 192300 }));
       expect(r.socialSecurity_key).toContain("\u2020");
