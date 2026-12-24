@@ -20,6 +20,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     const initial = getInitialTheme();
+    // The saved theme is only known in the browser, so it can't be the initial state
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(initial);
     document.documentElement.setAttribute("data-bs-theme", initial);
   }, []);

@@ -8,8 +8,13 @@ module.exports = {
   sassOptions: {
     includePaths: [path.join(__dirname, "styles")],
     silenceDeprecations: ["import", "global-builtin"],
+    // Bootstrap uses older Sass features; hide warnings from its files only
+    quietDeps: true,
   },
   reactStrictMode: true,
+  // Stop `next dev` from writing an AGENTS.md file into the repo
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     unoptimized: true,
   },
