@@ -233,18 +233,18 @@ describe("computePaycheck", () => {
       expect(r.socialSecurity_key).toBe("Social Security");
     });
 
-    it("is maxed when gross income reaches the FICA wage base ($184,500)", () => {
-      const r = computePaycheck(makeInputs({ salary: 184500 }));
+    it("is maxed when gross income reaches the FICA wage base ($192,300)", () => {
+      const r = computePaycheck(makeInputs({ salary: 192300 }));
       expect(r.isSocialSecurityMaxed).toBe(true);
     });
 
     it("key includes the dagger icon when maxed", () => {
-      const r = computePaycheck(makeInputs({ salary: 184500 }));
+      const r = computePaycheck(makeInputs({ salary: 192300 }));
       expect(r.socialSecurity_key).toContain("\u2020");
     });
 
     it("maxed note mentions 'maximum Social Security tax'", () => {
-      const r = computePaycheck(makeInputs({ salary: 184500 }));
+      const r = computePaycheck(makeInputs({ salary: 192300 }));
       expect(r.socialSecurityMaxedNote).toContain(
         "maximum Social Security tax",
       );
@@ -425,9 +425,9 @@ describe("computePaycheck", () => {
       });
 
       it("no alert when contributions are exactly at the base limit", () => {
-        // 24500 / 0.10 = 245000
+        // 25500 / 0.10 = 255000
         const r = computePaycheck(
-          makeInputs({ salary: 245000, t401kContribution: 10 }),
+          makeInputs({ salary: 255000, t401kContribution: 10 }),
         );
         expect(r.contributionLimitAlerts).toHaveLength(0);
       });

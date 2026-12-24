@@ -32,10 +32,10 @@ import {
 import {
   calcTaxFromTable,
   getMarginalRateFromTable,
-  BRACKETS_SINGLE_2026,
-  BRACKETS_MFJ_2026,
-  STD_DEDUCTION_SINGLE_2026,
-  STD_DEDUCTION_MFJ_2026,
+  BRACKETS_SINGLE,
+  BRACKETS_MFJ,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   FilingStatus,
@@ -44,6 +44,7 @@ import type {
 import retirementStyles from "../../styles/Retirement.module.scss";
 import shared from "../../styles/shared.module.scss";
 import styles from "../../styles/TaxRates.module.scss";
+import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Colors ────────────────────────────────────────────────────────────────────
 
@@ -90,12 +91,12 @@ interface BracketSegment {
 
 function makeTable(filing: FilingStatus): RetirementTaxTable {
   return {
-    id: `federal_2026_${filing}`,
-    name: `2026 Federal`,
-    description: "2026 U.S. federal income tax brackets",
+    id: `federal_${filing}`,
+    name: `${TAX_YEAR} Federal`,
+    description: `${TAX_YEAR} U.S. federal income tax brackets`,
     standardDeduction:
-      filing === "mfj" ? STD_DEDUCTION_MFJ_2026 : STD_DEDUCTION_SINGLE_2026,
-    brackets: filing === "mfj" ? BRACKETS_MFJ_2026 : BRACKETS_SINGLE_2026,
+      filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE,
+    brackets: filing === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE,
   };
 }
 
@@ -268,7 +269,7 @@ export default function TaxRates() {
 
           <Form.Label>Annual Gross Income</Form.Label>
           <TooltipOnHover
-            text="Your total gross income before any deductions or taxes. Uses 2026 U.S. federal brackets."
+            text={`Your total gross income before any deductions or taxes. Uses ${TAX_YEAR} U.S. federal brackets.`}
             nest={
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
@@ -287,7 +288,7 @@ export default function TaxRates() {
             }
           />
 
-          <p className={shared.sectionLabel}>2026 Tax Snapshot</p>
+          <p className={shared.sectionLabel}>{TAX_YEAR} Tax Snapshot</p>
 
           <div className={styles.taxSnapshot}>
             <div className={styles.snapshotRow}>

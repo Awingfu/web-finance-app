@@ -14,14 +14,27 @@ import {
   maximum_HSA_contribution,
   maximum_HSA_contribution_family,
   HSA_catchup_contribution,
+  maximum_FSA_contribution,
+  _IRA_roth_phase_out_income_start_single,
+  _IRA_roth_phase_out_income_limit_single,
+  _IRA_roth_phase_out_income_start_married_joint,
+  _IRA_roth_phase_out_income_limit_married_joint,
+  TAX_YEAR,
 } from "../src/utils/constants";
 import {
   INCOME_LAST_UPDATED,
   STANDARD_DEDUCTION_SINGLE,
   STANDARD_DEDUCTION_MFJ,
 } from "../src/utils/retirement_income_utils";
+import { FICA_INCOME_CAP } from "../src/utils/withholdings_federal";
 import { ROTH_TRAD_LAST_UPDATED } from "../src/utils/roth_traditional_utils";
+import {
+  LTCG_BRACKETS_SINGLE as LTCG_SINGLE,
+  LTCG_BRACKETS_MFJ as LTCG_MFJ,
+} from "../src/utils/retirement_tax_tables";
 import { formatCurrency } from "../src/utils";
+
+const formatDollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 interface FaqItem {
   id: string;
@@ -59,9 +72,9 @@ const FAQ_SECTIONS: FaqSection[] = [
             <ul>
               <li>
                 <strong>Social Security:</strong> 6.2% of gross wages up to the
-                annual wage base ($184,500 in 2026). Once you hit that cap, no
-                further Social Security tax is withheld for the rest of the
-                year.
+                annual wage base ({formatDollars(FICA_INCOME_CAP)} in {TAX_YEAR}
+                ). Once you hit that cap, no further Social Security tax is
+                withheld for the rest of the year.
               </li>
               <li>
                 <strong>Medicare:</strong> 1.45% of all gross wages, plus an
@@ -154,9 +167,9 @@ const FAQ_SECTIONS: FaqSection[] = [
             <p>
               Federal income tax withholding is calculated using the{" "}
               <strong>IRS Publication 15-T withholding tables</strong> (updated
-              for 2026), which is the same method employers use. This gives a
-              very accurate estimate of the federal income tax withheld from
-              each paycheck.
+              for {TAX_YEAR}), which is the same method employers use. This
+              gives a very accurate estimate of the federal income tax withheld
+              from each paycheck.
             </p>
             <p>
               Social Security and Medicare withholding are also computed using
@@ -247,11 +260,15 @@ const FAQ_SECTIONS: FaqSection[] = [
             <ul>
               <li>
                 <strong>Roth IRA income limits:</strong> your ability to
-                contribute to a Roth IRA phases out at higher incomes
-                ($138,000–$153,000 for single filers; $218,000–$228,000 for
-                married filing jointly in recent years). Above the limit you
-                cannot contribute directly, though a Backdoor Roth conversion is
-                an option.
+                contribute to a Roth IRA phases out at higher incomes (
+                {formatDollars(_IRA_roth_phase_out_income_start_single)}–
+                {formatDollars(_IRA_roth_phase_out_income_limit_single)} for
+                single filers;{" "}
+                {formatDollars(_IRA_roth_phase_out_income_start_married_joint)}–
+                {formatDollars(_IRA_roth_phase_out_income_limit_married_joint)}{" "}
+                for married filing jointly in {_401k_numbers_last_updated}).
+                Above the limit you cannot contribute directly, though a
+                Backdoor Roth conversion is an option.
               </li>
               <li>
                 <strong>Traditional IRA deductibility:</strong> contributions
@@ -301,8 +318,10 @@ const FAQ_SECTIONS: FaqSection[] = [
             </p>
             <ul>
               <li>
-                The IRS limit for a healthcare FSA is $3,400/year (2025); your
-                employer may set a lower cap.
+                The IRS limit for a healthcare FSA is{" "}
+                {formatDollars(maximum_FSA_contribution)}/year (
+                {_401k_numbers_last_updated}); your employer may set a lower
+                cap.
               </li>
               <li>
                 FSAs are generally <em>use-it-or-lose-it</em> — unused funds do
@@ -346,9 +365,10 @@ const FAQ_SECTIONS: FaqSection[] = [
                 methods that differ slightly from the statutory tax brackets
               </li>
               <li>
-                State standard deductions used here come from the Tax Foundation
-                2026 data and may not match the withholding-specific deduction
-                amounts in each state&apos;s employer withholding guide
+                State rates and standard deductions are for {TAX_YEAR} where the
+                state has published them, and {TAX_YEAR - 1} otherwise. They may
+                not match the withholding-specific deduction amounts in each
+                state&apos;s employer withholding guide
               </li>
               <li>
                 Some states (e.g., Arizona) allow employees to choose their own
@@ -513,25 +533,33 @@ const FAQ_SECTIONS: FaqSection[] = [
             <p>Single filers:</p>
             <ul>
               <li>
-                <strong>0%</strong> — taxable income up to $48,350
+                <strong>0%</strong> — taxable income up to{" "}
+                {formatDollars(LTCG_SINGLE[0][1])}
               </li>
               <li>
-                <strong>15%</strong> — taxable income $48,351 – $533,400
+                <strong>15%</strong> — taxable income{" "}
+                {formatDollars(LTCG_SINGLE[0][1] + 1)} –{" "}
+                {formatDollars(LTCG_SINGLE[1][1])}
               </li>
               <li>
-                <strong>20%</strong> — taxable income above $533,400
+                <strong>20%</strong> — taxable income above{" "}
+                {formatDollars(LTCG_SINGLE[1][1])}
               </li>
             </ul>
             <p>Married filing jointly:</p>
             <ul>
               <li>
-                <strong>0%</strong> — taxable income up to $96,700
+                <strong>0%</strong> — taxable income up to{" "}
+                {formatDollars(LTCG_MFJ[0][1])}
               </li>
               <li>
-                <strong>15%</strong> — taxable income $96,701 – $600,050
+                <strong>15%</strong> — taxable income{" "}
+                {formatDollars(LTCG_MFJ[0][1] + 1)} –{" "}
+                {formatDollars(LTCG_MFJ[1][1])}
               </li>
               <li>
-                <strong>20%</strong> — taxable income above $600,050
+                <strong>20%</strong> — taxable income above{" "}
+                {formatDollars(LTCG_MFJ[1][1])}
               </li>
             </ul>
             <p>
@@ -614,8 +642,9 @@ const FAQ_SECTIONS: FaqSection[] = [
             <p>
               Since LTCG stack on top of ordinary income, you pay 0% on gains as
               long as your <em>total taxable income</em> stays below the
-              threshold ($48,350 single / $96,700 MFJ in {INCOME_LAST_UPDATED}).
-              In retirement, several windows make this achievable:
+              threshold ({formatDollars(LTCG_SINGLE[0][1])} single /{" "}
+              {formatDollars(LTCG_MFJ[0][1])} MFJ in {INCOME_LAST_UPDATED}). In
+              retirement, several windows make this achievable:
             </p>
             <p>
               <strong>The gap years:</strong> The period between when you retire
@@ -657,10 +686,14 @@ const FAQ_SECTIONS: FaqSection[] = [
             </ul>
             <p>
               Example: a single retiree with $30,000 in ordinary income (401k
-              withdrawals) has taxable income of about $15,000 after the
-              standard deduction — leaving ~$33,000 of room in the 0% LTCG
-              bracket. They can realize up to $33,000 in gains completely
-              tax-free that year.
+              withdrawals) has taxable income of about{" "}
+              {formatDollars(30000 - STANDARD_DEDUCTION_SINGLE)} after the
+              standard deduction — leaving{" "}
+              {formatDollars(
+                LTCG_SINGLE[0][1] - (30000 - STANDARD_DEDUCTION_SINGLE),
+              )}{" "}
+              of room in the 0% LTCG bracket. They can realize up to that much
+              in gains completely tax-free that year.
             </p>
           </>
         ),
@@ -751,11 +784,11 @@ const FAQ_SECTIONS: FaqSection[] = [
               Ladder exploits.
             </p>
             <p>
-              <strong>Example:</strong> You convert $50,000 in 2025. In 2030 (5
-              years later), you can withdraw that $50,000 principal penalty-free
-              regardless of your age. The growth on that $50,000 must wait until
-              age 59½ (and the earnings 5-year rule is also satisfied) to be
-              withdrawn tax-free.
+              <strong>Example:</strong> You convert $50,000 in {TAX_YEAR}. In{" "}
+              {TAX_YEAR + 5} (5 years later), you can withdraw that $50,000
+              principal penalty-free regardless of your age. The growth on that
+              $50,000 must wait until age 59½ (and the earnings 5-year rule is
+              also satisfied) to be withdrawn tax-free.
             </p>
             <p>
               <strong>Withdrawal ordering for Roth IRAs:</strong> The IRS treats
