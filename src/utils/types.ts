@@ -46,8 +46,8 @@ export type RetirementTableRow = {
 };
 
 export enum RetirementTableStrategy {
-  FRONTLOAD = "Frontload Individual Contributions",
-  EQUAL = "Equal Period Contributions",
-  BACKLOAD = "Backload Individual Contributions",
-  FRONTLOAD_AT = "Frontload After Tax Contributions",
+  FRONTLOAD = "Frontload individual contributions",
+  EQUAL = "Equal period contributions",
+  BACKLOAD = "Backload individual contributions",
+  FRONTLOAD_AT = "Frontload after tax contributions",
 }

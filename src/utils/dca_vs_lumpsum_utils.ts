@@ -91,10 +91,10 @@ function buildMonthlyReturns(inputs: DcaInputs, totalMonths: number): number[] {
 }
 
 const SCENARIO_LABELS: Record<MarketScenario, string> = {
-  bull: "Bull Market (steady climb)",
-  bear: "Bear then Bull (V-shape)",
+  bull: "Bull market (steady climb)",
+  bear: "Bear then bull (V-shape)",
   volatile: "Volatile (alternating swings)",
-  flat: "Flat / Average",
+  flat: "Flat / average",
 };
 
 export function calcDcaVsLumpSum(inputs: DcaInputs): DcaResult {

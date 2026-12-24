@@ -19,44 +19,44 @@ const NAV_ENTRIES: NavEntry[] = [
   {
     group: "Learn",
     links: [
-      { href: "/learn/why-invest", label: "Why Invest?" },
+      { href: "/learn/why-invest", label: "Why invest?" },
       {
         href: "/learn/why-retirement-account",
-        label: "Why Retirement Account?",
+        label: "Why a retirement account?",
       },
       {
         href: "/learn/three-fund-portfolio",
-        label: "3-Fund Portfolio",
+        label: "3-fund portfolio",
       },
       {
         href: "/learn/tax-rates",
-        label: "How Federal Tax Works",
+        label: "Federal income tax",
       },
       {
         href: "/learn/capital-gains",
-        label: "Capital Gains & Qualified Dividends",
+        label: "Capital gains and dividends",
       },
       {
         href: "/learn/money-flow",
-        label: "Where to Put My Money",
+        label: "Where to put my money",
       },
       {
         href: "/learn/dca-vs-lump-sum",
-        label: "DCA vs Lump Sum",
+        label: "DCA vs lump sum",
       },
     ],
   },
   {
     group: "Retirement",
     links: [
-      { href: "/retirement/savings-optimizer", label: "401k Optimizer" },
-      { href: "/retirement/income", label: "Retirement Income" },
+      { href: "/retirement/savings-optimizer", label: "401k optimizer" },
+      { href: "/retirement/income", label: "Retirement income" },
       { href: "/retirement/roth-vs-traditional", label: "Roth vs Traditional" },
       {
         href: "/retirement/roth-conversion-ladder",
-        label: "Roth Conversion Ladder",
+        label: "Roth conversion ladder",
       },
-      { href: "/retirement/fire", label: "FIRE Calculator" },
+      { href: "/retirement/fire", label: "FIRE" },
     ],
   },
   { href: "/faq", label: "FAQ" },

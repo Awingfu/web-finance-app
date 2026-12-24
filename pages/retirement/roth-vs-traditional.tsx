@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import {
-  Alert,
   Button,
   Form,
   InputGroup,
@@ -9,14 +8,16 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -55,10 +56,10 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ROTH_COLOR = "#3498db";
-const TRAD_COLOR = "#e67e22";
-const TRAD_SAVINGS_COLOR = "#f39c12";
-const REF_COLOR = "#e74c3c";
+const ROTH_COLOR = CHART.purple;
+const TRAD_COLOR = CHART.orange;
+const TRAD_SAVINGS_COLOR = CHART.gold;
+const REF_COLOR = CHART.ink;
 
 type ChartView = "breakeven" | "growth" | "burndown";
 type TablePreset = PresetId | "custom";
@@ -98,7 +99,7 @@ function editorRowsToTable(
   }
   return {
     id: "custom",
-    name: "Custom Tax Table",
+    name: "Custom tax table",
     description: "User-defined tax brackets",
     standardDeduction: sd,
     brackets,
@@ -304,20 +305,6 @@ export default function RothVsTraditional() {
   // ── Chart / result helpers ─────────────────────────────────────────────────
   const estimatedRatePercent = Math.round(result.estimatedRetirementRate * 100);
 
-  const winnerLabel =
-    result.winner === "roth"
-      ? "Roth wins"
-      : result.winner === "traditional"
-        ? "Traditional wins"
-        : "Tied";
-
-  const winnerVariant =
-    result.winner === "roth"
-      ? "info"
-      : result.winner === "traditional"
-        ? "warning"
-        : "secondary";
-
   // ── Bracket "From" labels for editor ──────────────────────────────────────
   const isCustom = tablePreset === "custom";
   const displayRows = isCustom
@@ -331,7 +318,7 @@ export default function RothVsTraditional() {
     const labels: string[] = [];
     let prev = 0;
     for (const row of displayRows) {
-      labels.push(formatCurrency(prev));
+      labels.push(formatDollars(prev));
       const parsed = parseFloat(row.upTo);
       prev = isNaN(parsed) || row.upTo === "" ? Infinity : parsed;
     }
@@ -345,11 +332,10 @@ export default function RothVsTraditional() {
       <Header titleName="Roth vs Traditional 401k" />
 
       <main className={retirementStyles.main}>
-        <h1>Roth vs Traditional 401k</h1>
+        <h1>Roth or Traditional 401k?</h1>
         <p>
-          Find out whether Roth or Traditional contributions put more money in
-          your pocket in retirement — modeled against your expected income,
-          withdrawals, and a realistic tax table.
+          See which one leaves you with more in retirement, based on your income
+          now, your income later and the tax brackets.
         </p>
       </main>
 
@@ -357,9 +343,9 @@ export default function RothVsTraditional() {
         {/* ── FORM ─────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
           {/* ── Current Situation ── */}
-          <p className={shared.sectionLabel}>Your Current Situation</p>
+          <h2 className={shared.sectionLabel}>Your current situation</h2>
 
-          <Form.Label>Filing Status</Form.Label>
+          <Form.Label>Filing status</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Select
               value={inputs.filingStatus}
@@ -368,11 +354,11 @@ export default function RothVsTraditional() {
               }
             >
               <option value="single">Single</option>
-              <option value="mfj">Married Filing Jointly</option>
+              <option value="mfj">Married filing jointly</option>
             </Form.Select>
           </InputGroup>
 
-          <Form.Label>Annual Income (before 401k)</Form.Label>
+          <Form.Label>Annual income (before 401k)</Form.Label>
           <TooltipOnHover
             text="Your gross income before 401k contributions are deducted. Used to calculate your current marginal tax rate."
             nest={
@@ -397,12 +383,12 @@ export default function RothVsTraditional() {
             Marginal: <strong>{formatPercent(liveMarginalRate)}</strong>
             {" · "}Effective:{" "}
             <strong>{formatPercent(liveEffectiveRate)}</strong>
-            {" · "}Std deduction: {formatCurrency(stdDeduction)}
+            {" · "}Std deduction: {formatDollars(stdDeduction)}
           </p>
 
-          <Form.Label>Annual 401k Contribution</Form.Label>
+          <Form.Label>Annual 401k contribution</Form.Label>
           <TooltipOnHover
-            text={`The dollar amount you contribute each year to your 401k. The ${TAX_YEAR} employee limit is ${formatCurrency(_401k_maximum_contribution_individual)} (${formatCurrency(_401k_maximum_contribution_individual_over50)} if age 50+).`}
+            text={`The dollar amount you contribute each year to your 401k. The ${TAX_YEAR} employee limit is ${formatDollars(_401k_maximum_contribution_individual)} (${formatDollars(_401k_maximum_contribution_individual_over50)} if age 50+).`}
             nest={
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
@@ -423,11 +409,11 @@ export default function RothVsTraditional() {
           />
 
           {/* ── Retirement Assumptions ── */}
-          <p className={shared.sectionLabel}>Retirement Assumptions</p>
+          <h2 className={shared.sectionLabel}>Retirement assumptions</h2>
 
           <div className={shared.threeCol}>
             <div className={shared.col}>
-              <Form.Label>Current Age</Form.Label>
+              <Form.Label>Current age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.currentAge}
@@ -450,7 +436,7 @@ export default function RothVsTraditional() {
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Retirement Age</Form.Label>
+              <Form.Label>Retirement age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.retirementAge}
@@ -473,7 +459,7 @@ export default function RothVsTraditional() {
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Life Expectancy Age</Form.Label>
+              <Form.Label>Life expectancy age</Form.Label>
               <TooltipOnHover
                 text="The age you plan to model income through. Used for the Retirement Burndown chart to show how balances and taxes accumulate over your retirement years."
                 nest={
@@ -498,7 +484,7 @@ export default function RothVsTraditional() {
             </div>
           </div>
 
-          <Form.Label>Annual Investment Growth Rate</Form.Label>
+          <Form.Label>Annual investment growth rate</Form.Label>
           <TooltipOnHover
             text="Expected average annual return on your investments. S&P 500 historical nominal average is ~10%; many planners use 6–7% after inflation."
             nest={
@@ -522,9 +508,9 @@ export default function RothVsTraditional() {
           />
 
           {/* ── Retirement Income ── */}
-          <p className={shared.sectionLabel}>Retirement Income</p>
+          <h2 className={shared.sectionLabel}>Retirement income</h2>
 
-          <Form.Label>Expected Ordinary Income at Retirement</Form.Label>
+          <Form.Label>Expected ordinary income at retirement</Form.Label>
           <TooltipOnHover
             text="Social Security benefits plus any ordinary wages or pension income you expect in retirement. Do NOT include dividends or long-term capital gains — those are taxed at separate LTCG rates and don't push your ordinary income into higher brackets."
             nest={
@@ -550,7 +536,7 @@ export default function RothVsTraditional() {
             LTCG
           </p>
 
-          <Form.Label>Expected Annual 401k / IRA Withdrawal</Form.Label>
+          <Form.Label>Expected annual 401k / IRA withdrawal</Form.Label>
           <TooltipOnHover
             text="How much you plan to withdraw from 401k or IRA accounts each year. This stacks on top of your other income and determines the actual marginal rate you'll pay on those withdrawals."
             nest={
@@ -574,18 +560,18 @@ export default function RothVsTraditional() {
           <p className={shared.rateHint}>
             Effective rate on traditional 401k withdrawals:{" "}
             <strong>{formatPercent(liveWithdrawalRate)}</strong> (
-            {formatCurrency(inputs.retirementOtherIncome)} base +{" "}
-            {formatCurrency(inputs.retirement401kWithdrawal)} 401k ={" "}
-            {formatCurrency(
+            {formatDollars(inputs.retirementOtherIncome)} base +{" "}
+            {formatDollars(inputs.retirement401kWithdrawal)} 401k ={" "}
+            {formatDollars(
               inputs.retirementOtherIncome + inputs.retirement401kWithdrawal,
             )}{" "}
             total ordinary income)
           </p>
 
           {/* ── Retirement Tax Table ── */}
-          <p className={shared.sectionLabel}>Retirement Tax Table</p>
+          <h2 className={shared.sectionLabel}>Retirement tax table</h2>
 
-          <Form.Label>Tax Table Preset</Form.Label>
+          <Form.Label>Tax table preset</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Select
               value={tablePreset}
@@ -593,9 +579,9 @@ export default function RothVsTraditional() {
                 handlePresetChange(e.target.value as TablePreset)
               }
             >
-              <option value="federal">{TAX_YEAR} Federal Brackets</option>
+              <option value="federal">{TAX_YEAR} federal brackets</option>
               <option value="federal_plus10">
-                Higher Taxes — {TAX_YEAR} brackets + 10% on each rate
+                Higher taxes — {TAX_YEAR} brackets + 10% on each rate
               </option>
               <option value="custom">Custom — define your own brackets</option>
             </Form.Select>
@@ -606,7 +592,7 @@ export default function RothVsTraditional() {
             <div className={shared.twoCol} style={{ alignItems: "flex-end" }}>
               <div className={shared.col}>
                 <Form.Label>
-                  <small>Standard Deduction</small>
+                  <small>Standard deduction</small>
                 </Form.Label>
                 <InputGroup className="mb-3 w-100">
                   <InputGroup.Text>$</InputGroup.Text>
@@ -625,7 +611,7 @@ export default function RothVsTraditional() {
               <thead>
                 <tr>
                   <th>From</th>
-                  <th>Up To ($)</th>
+                  <th>Up to ($)</th>
                   <th>Rate (%)</th>
                   {isCustom && <th></th>}
                 </tr>
@@ -697,105 +683,79 @@ export default function RothVsTraditional() {
             )}
           </div>
 
-          <Alert variant="info">
-            <small>
-              <strong>Assumption:</strong> The annual tax savings from a
-              Traditional contribution (
-              {formatCurrency(result.annualTaxSavings)}
-              /yr) are invested at the same growth rate as the 401k. This makes
-              the comparison apples-to-apples.
-            </small>
-          </Alert>
+          <p className={shared.rateHint}>
+            The annual tax savings from a Traditional contribution (
+            {formatDollars(result.annualTaxSavings)}
+            /yr) are invested at the same growth rate as the 401k. That keeps
+            the comparison fair.
+          </p>
         </Form>
 
         {/* ── RESULTS ──────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
-          <Alert variant={winnerVariant} className="mb-3">
-            <strong>{winnerLabel}</strong>
-            {result.winner === "roth" && (
-              <>
-                {" "}
-                — Your effective rate on 401k withdrawals (
-                <strong>{formatPercent(result.estimatedRetirementRate)}</strong>
-                ) is higher than your current marginal rate (
-                <strong>{formatPercent(result.currentMarginalRate)}</strong>).
-                Paying taxes now at a lower rate beats deferring to a higher
-                one.
-              </>
+        <div role="region" aria-label="Results" className={shared.results}>
+          <ResultHeadline
+            label={
+              result.winner === "tie"
+                ? "It's a tie. Both leave you with"
+                : `${result.winner === "roth" ? "Roth" : "Traditional"} leaves you with`
+            }
+            value={formatDollars(
+              result.winner === "tie"
+                ? result.afterTaxRoth
+                : Math.abs(result.advantageAmount),
             )}
-            {result.winner === "traditional" && (
-              <>
-                {" "}
-                — Your effective rate on 401k withdrawals (
-                <strong>{formatPercent(result.estimatedRetirementRate)}</strong>
-                ) is lower than your current marginal rate (
-                <strong>{formatPercent(result.currentMarginalRate)}</strong>).
-                Deferring taxes to a lower bracket saves more money overall.
-              </>
-            )}
-            {result.winner === "tie" && (
-              <>
-                {" "}
-                — Your effective retirement rate equals your current marginal
-                rate. Roth and Traditional are mathematically equivalent.
-              </>
-            )}
-            <div className={styles.breakEvenNote}>
-              Traditional wins if your effective retirement rate stays below{" "}
-              <strong>{formatPercent(result.breakEvenRate)}</strong> (your
-              current marginal rate).
-            </div>
-          </Alert>
+          >
+            {result.winner === "tie"
+              ? "Your tax rate in retirement matches your rate now, so neither has an edge."
+              : result.winner === "roth"
+                ? `more after tax. You'd pay ${formatPercent(result.estimatedRetirementRate)} on withdrawals but only ${formatPercent(result.currentMarginalRate)} now, so it's better to pay the tax today.`
+                : `more after tax. You'd pay ${formatPercent(result.estimatedRetirementRate)} on withdrawals instead of ${formatPercent(result.currentMarginalRate)} now, so it's better to pay the tax later.`}
+          </ResultHeadline>
 
           {/* Summary cards — stats row */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Your Marginal Rate Now</div>
+              <div className={shared.cardLabel}>Your marginal rate now</div>
               <div className={shared.cardValue}>
                 {formatPercent(result.currentMarginalRate)}
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Effective Rate on 401k W/D</div>
+              <div className={shared.cardLabel}>
+                Effective rate on 401k withdrawals
+              </div>
               <div className={shared.cardValue}>
                 {formatPercent(result.estimatedRetirementRate)}
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Annual Tax Savings (Trad)</div>
+              <div className={shared.cardLabel}>Annual tax savings (Trad)</div>
               <div className={shared.cardValue}>
-                {formatCurrency(result.annualTaxSavings)}
+                {formatDollars(result.annualTaxSavings)}
               </div>
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Account Balance at {inputs.retirementAge}
+                Account balance at {inputs.retirementAge}
               </div>
               <div className={shared.cardValue}>
-                {formatCurrency(result.grossBalanceAtRetirement)}
+                {formatDollars(result.grossBalanceAtRetirement)}
               </div>
             </div>
           </div>
 
           {/* Comparison cards — Traditional vs Roth outcome row */}
           <div className={shared.summaryCards}>
-            <div
-              className={shared.card}
-              style={{
-                borderColor:
-                  result.winner === "traditional" ? TRAD_COLOR : undefined,
-                borderWidth: result.winner === "traditional" ? 2 : 1,
-              }}
-            >
-              <div className={shared.cardLabel}>Traditional Net</div>
-              <div
-                className={shared.cardValue}
-                style={{
-                  color:
-                    result.winner === "traditional" ? TRAD_COLOR : undefined,
-                }}
-              >
-                {formatCurrency(result.afterTaxTraditional)}
+            <div className={shared.card}>
+              <div className={shared.cardLabel}>
+                <span
+                  className={shared.swatch}
+                  style={{ background: TRAD_COLOR }}
+                />
+                <span>Traditional net</span>
+              </div>
+              <div className={shared.cardValue}>
+                {formatDollars(result.afterTaxTraditional)}
               </div>
               <div className={shared.cardSub}>
                 Simplified: after-tax withdrawal [Gross × (1−r)] + reinvested
@@ -810,42 +770,19 @@ export default function RothVsTraditional() {
                 )}
               </div>
             </div>
-            <div
-              className={shared.card}
-              style={{
-                borderColor: result.winner === "roth" ? ROTH_COLOR : undefined,
-                borderWidth: result.winner === "roth" ? 2 : 1,
-              }}
-            >
-              <div className={shared.cardLabel}>Roth Net</div>
-              <div
-                className={shared.cardValue}
-                style={{
-                  color: result.winner === "roth" ? ROTH_COLOR : undefined,
-                }}
-              >
-                {formatCurrency(result.afterTaxRoth)}
+            <div className={shared.card}>
+              <div className={shared.cardLabel}>
+                <span
+                  className={shared.swatch}
+                  style={{ background: ROTH_COLOR }}
+                />
+                <span>Roth net</span>
+              </div>
+              <div className={shared.cardValue}>
+                {formatDollars(result.afterTaxRoth)}
               </div>
               <div className={shared.cardSub}>
                 Full balance, no tax at withdrawal
-              </div>
-            </div>
-            <div className={shared.card}>
-              <div className={shared.cardLabel}>
-                {result.winner === "roth" ? "Roth" : "Traditional"} Advantage
-              </div>
-              <div
-                className={shared.cardValue}
-                style={{
-                  color:
-                    result.winner === "roth"
-                      ? ROTH_COLOR
-                      : result.winner === "traditional"
-                        ? TRAD_COLOR
-                        : undefined,
-                }}
-              >
-                {formatCurrency(Math.abs(result.advantageAmount))}
               </div>
             </div>
           </div>
@@ -863,21 +800,21 @@ export default function RothVsTraditional() {
                 value="breakeven"
                 variant="outline-primary"
               >
-                Break-Even Analysis
+                Break-even analysis
               </ToggleButton>
               <ToggleButton
                 id="view-growth"
                 value="growth"
                 variant="outline-primary"
               >
-                Account Growth
+                Account growth
               </ToggleButton>
               <ToggleButton
                 id="view-burndown"
                 value="burndown"
                 variant="outline-primary"
               >
-                Post-Retirement
+                Post-retirement
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
@@ -885,9 +822,9 @@ export default function RothVsTraditional() {
           {/* Break-even chart */}
           {chartView === "breakeven" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                After-Tax Value vs Effective Retirement Tax Rate
-              </h5>
+              <h2 className={shared.chartTitle}>
+                After-tax value vs effective retirement tax rate
+              </h2>
               <LazyChart height={380}>
                 {({
                   CartesianGrid,
@@ -903,12 +840,12 @@ export default function RothVsTraditional() {
                     data={result.sensitivityData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="rate"
                       tickFormatter={(v) => `${v}%`}
                       label={{
-                        value: "Effective Retirement Tax Rate",
+                        value: "Effective retirement tax rate",
                         position: "insideBottom",
                         offset: -12,
                       }}
@@ -918,12 +855,17 @@ export default function RothVsTraditional() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(rate) => `Effective rate: ${rate}%`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Line
                       type="monotone"
                       dataKey="traditional"
@@ -946,10 +888,11 @@ export default function RothVsTraditional() {
                       strokeDasharray="5 4"
                       label={{
                         value: `Your estimate: ${estimatedRatePercent}%`,
-                        position: "insideTopRight",
-                        fill: REF_COLOR,
-                        fontSize: 11,
-                        dx: 4,
+                        position:
+                          estimatedRatePercent < 25
+                            ? "insideTopLeft"
+                            : "insideTopRight",
+                        fontSize: 13,
                       }}
                     />
                   </LineChart>
@@ -959,8 +902,8 @@ export default function RothVsTraditional() {
                 Lines cross at{" "}
                 <strong>{formatPercent(result.breakEvenRate)}</strong> (your
                 current marginal rate). Left = Traditional wins; right = Roth
-                wins. Red line = effective rate computed from your retirement
-                income inputs and selected tax table.
+                wins. The dashed line is the effective rate computed from your
+                retirement income inputs and selected tax table.
               </p>
             </div>
           )}
@@ -969,9 +912,9 @@ export default function RothVsTraditional() {
           {chartView === "growth" && (
             <>
               <div className={shared.chartWrap}>
-                <h5 className="text-center mb-3">
-                  Gross Account Balance Over Time
-                </h5>
+                <h2 className={shared.chartTitle}>
+                  Gross account balance over time
+                </h2>
                 <LazyChart height={380}>
                   {({
                     Bar,
@@ -983,10 +926,12 @@ export default function RothVsTraditional() {
                     YAxis,
                   }) => (
                     <BarChart
+                      barGap={0}
+                      barCategoryGap="12%"
                       data={result.yearlyData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <CartesianGrid vertical={false} />
                       <XAxis
                         dataKey="age"
                         label={{
@@ -1000,25 +945,28 @@ export default function RothVsTraditional() {
                         formatter={(
                           value: number | undefined,
                           name: string | undefined,
-                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        ) => [formatDollars(value ?? 0), name ?? ""]}
                         labelFormatter={(age) => `Age ${age}`}
                         contentStyle={tooltipStyle}
                         labelStyle={tooltipLabelStyle}
                       />
-                      <Legend verticalAlign="top" />
+                      <Legend
+                        verticalAlign="top"
+                        align="left"
+                        itemSorter={null}
+                        wrapperStyle={{ paddingBottom: 12 }}
+                      />
                       <Bar
                         dataKey="accountBalance"
-                        name="401k Balance (both)"
+                        name="401k balance (both)"
                         stackId="a"
-                        fill="#2ecc71"
-                        fillOpacity={0.85}
+                        fill={CHART.green}
                       />
                       <Bar
                         dataKey="taxSavingsBalance"
-                        name="Traditional: Tax Savings Reinvested"
+                        name="Traditional: tax savings reinvested"
                         stackId="b"
                         fill={TRAD_COLOR}
-                        fillOpacity={0.85}
                       />
                     </BarChart>
                   )}
@@ -1032,7 +980,7 @@ export default function RothVsTraditional() {
               </div>
 
               <div className={shared.chartWrap}>
-                <h5 className="text-center mb-3">After-Tax Value Over Time</h5>
+                <h2 className={shared.chartTitle}>After-tax value over time</h2>
                 <LazyChart height={380}>
                   {({
                     CartesianGrid,
@@ -1048,7 +996,7 @@ export default function RothVsTraditional() {
                       data={growthAfterTaxData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <CartesianGrid vertical={false} />
                       <XAxis
                         dataKey="age"
                         label={{
@@ -1062,12 +1010,17 @@ export default function RothVsTraditional() {
                         formatter={(
                           value: number | undefined,
                           name: string | undefined,
-                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        ) => [formatDollars(value ?? 0), name ?? ""]}
                         labelFormatter={(age) => `Age ${age}`}
                         contentStyle={tooltipStyle}
                         labelStyle={tooltipLabelStyle}
                       />
-                      <Legend verticalAlign="top" />
+                      <Legend
+                        verticalAlign="top"
+                        align="left"
+                        itemSorter={null}
+                        wrapperStyle={{ paddingBottom: 12 }}
+                      />
                       {inputs.currentAge < EARLY_PENALTY_AGE && (
                         <ReferenceLine
                           x={EARLY_PENALTY_AGE}
@@ -1076,8 +1029,7 @@ export default function RothVsTraditional() {
                           label={{
                             value: "Age 60: penalty ends",
                             position: "insideTopRight",
-                            fill: REF_COLOR,
-                            fontSize: 11,
+                            fontSize: 13,
                             dx: 4,
                           }}
                         />
@@ -1085,7 +1037,7 @@ export default function RothVsTraditional() {
                       <Line
                         type="monotone"
                         dataKey="rothAfterTax"
-                        name="Roth After-Tax"
+                        name="Roth after-tax"
                         stroke={ROTH_COLOR}
                         strokeWidth={2}
                         dot={false}
@@ -1093,7 +1045,7 @@ export default function RothVsTraditional() {
                       <Line
                         type="monotone"
                         dataKey="tradAfterTax"
-                        name="Traditional After-Tax (incl. savings)"
+                        name="Traditional after-tax (incl. savings)"
                         stroke={TRAD_COLOR}
                         strokeWidth={2}
                         dot={false}
@@ -1116,10 +1068,10 @@ export default function RothVsTraditional() {
           {/* Retirement burndown chart */}
           {chartView === "burndown" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Post-Retirement: Income & Balance (Age {inputs.retirementAge}–
+              <h2 className={shared.chartTitle}>
+                Post-retirement: income and balance (age {inputs.retirementAge}–
                 {inputs.lifeExpectancyAge})
-              </h5>
+              </h2>
 
               <div className={shared.equalNetToggle}>
                 <Form.Check
@@ -1136,17 +1088,17 @@ export default function RothVsTraditional() {
               </div>
 
               {/* Annual income summary cards */}
-              <div
-                className={shared.summaryCards}
-                style={{ marginBottom: "1rem" }}
-              >
+              <div className={`${shared.summaryCards} mb-4`}>
                 <div className={shared.card}>
-                  <div className={shared.cardLabel}>Roth 401k Take-Home</div>
-                  <div
-                    className={shared.cardValue}
-                    style={{ color: ROTH_COLOR }}
-                  >
-                    {formatCurrency(
+                  <div className={shared.cardLabel}>
+                    <span
+                      className={shared.swatch}
+                      style={{ background: ROTH_COLOR }}
+                    />
+                    <span>Roth 401k take-home</span>
+                  </div>
+                  <div className={shared.cardValue}>
+                    {formatDollars(
                       equalNetMode
                         ? result.annualTradNetIncome
                         : result.annualRothNetIncome,
@@ -1159,21 +1111,24 @@ export default function RothVsTraditional() {
                   </div>
                 </div>
                 <div className={shared.card}>
-                  <div className={shared.cardLabel}>Trad 401k Take-Home</div>
-                  <div
-                    className={shared.cardValue}
-                    style={{ color: TRAD_COLOR }}
-                  >
-                    {formatCurrency(result.annualTradNetIncome)}
+                  <div className={shared.cardLabel}>
+                    <span
+                      className={shared.swatch}
+                      style={{ background: TRAD_COLOR }}
+                    />
+                    <span>Trad 401k take-home</span>
+                  </div>
+                  <div className={shared.cardValue}>
+                    {formatDollars(result.annualTradNetIncome)}
                   </div>
                   <div className={shared.cardSub}>
                     After federal taxes on withdrawal
                   </div>
                 </div>
                 <div className={shared.card}>
-                  <div className={shared.cardLabel}>Trad Annual Taxes</div>
+                  <div className={shared.cardLabel}>Trad annual taxes</div>
                   <div className={shared.cardValue}>
-                    {formatCurrency(result.annualTaxesPaidEachYear)}
+                    {formatDollars(result.annualTaxesPaidEachYear)}
                   </div>
                   <div className={shared.cardSub}>
                     {formatPercent(result.estimatedRetirementRate)} effective
@@ -1182,11 +1137,11 @@ export default function RothVsTraditional() {
                 </div>
                 <div className={shared.card}>
                   <div className={shared.cardLabel}>
-                    Total Trad Taxes (
+                    Total Trad taxes (
                     {inputs.lifeExpectancyAge - inputs.retirementAge} yrs)
                   </div>
                   <div className={shared.cardValue}>
-                    {formatCurrency(
+                    {formatDollars(
                       result.annualTaxesPaidEachYear *
                         (inputs.lifeExpectancyAge - inputs.retirementAge),
                     )}
@@ -1198,7 +1153,7 @@ export default function RothVsTraditional() {
               </div>
 
               {/* Chart 1: Account balance over retirement */}
-              <p className={shared.chartSubtitle}>Account Balance</p>
+              <h2 className={shared.chartTitle}>Account balance</h2>
               <LazyChart height={280}>
                 {({
                   CartesianGrid,
@@ -1213,7 +1168,7 @@ export default function RothVsTraditional() {
                     data={burndownChartData}
                     margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="age"
                       label={{
@@ -1227,16 +1182,21 @@ export default function RothVsTraditional() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(age) => `Age ${age}`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Line
                       type="monotone"
                       dataKey="tradTotal"
-                      name="Trad Total Balance"
+                      name="Trad total balance"
                       stroke={TRAD_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -1244,7 +1204,7 @@ export default function RothVsTraditional() {
                     <Line
                       type="monotone"
                       dataKey="rothBalance"
-                      name="Roth Balance"
+                      name="Roth balance"
                       stroke={ROTH_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -1253,7 +1213,7 @@ export default function RothVsTraditional() {
                 )}
               </LazyChart>
               <p className={shared.chartNote}>
-                Orange = Traditional total (401k + reinvested savings), blue =
+                Orange = Traditional total (401k + reinvested savings), purple =
                 Roth.{" "}
                 {equalNetMode
                   ? "Equal after-tax income mode: Roth withdraws less each year to match Traditional's net take-home, so its balance depletes more slowly."
@@ -1261,12 +1221,7 @@ export default function RothVsTraditional() {
               </p>
 
               {/* Chart 2: Annual income per year */}
-              <p
-                className={shared.chartSubtitle}
-                style={{ marginTop: "1.5rem" }}
-              >
-                Annual Income
-              </p>
+              <h2 className={shared.chartTitle}>Annual income</h2>
               <LazyChart height={280}>
                 {({
                   Bar,
@@ -1278,10 +1233,12 @@ export default function RothVsTraditional() {
                   YAxis,
                 }) => (
                   <BarChart
+                    barGap={0}
+                    barCategoryGap="12%"
                     data={burndownChartData}
                     margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="age"
                       label={{
@@ -1295,35 +1252,36 @@ export default function RothVsTraditional() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(age) => `Age ${age}`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Bar
                       dataKey="otherIncome"
-                      name="Ordinary Income"
-                      fill="#2ecc71"
-                      fillOpacity={0.85}
+                      name="Ordinary income"
+                      fill={CHART.green}
                     />
                     <Bar
                       dataKey="annualTradNet"
-                      name="Trad 401k Net"
+                      name="Trad 401k net"
                       fill={TRAD_COLOR}
-                      fillOpacity={0.85}
                     />
                     <Bar
                       dataKey="tradSavingsNet"
-                      name="Trad Savings (LTCG)"
+                      name="Trad savings (LTCG)"
                       fill={TRAD_SAVINGS_COLOR}
-                      fillOpacity={0.85}
                     />
                     <Bar
                       dataKey="annualRothNet"
-                      name="Roth 401k Net"
+                      name="Roth 401k net"
                       fill={ROTH_COLOR}
-                      fillOpacity={0.85}
                     />
                   </BarChart>
                 )}
@@ -1332,10 +1290,10 @@ export default function RothVsTraditional() {
                 Green = ordinary income (SS + wages, same for both). Orange =
                 Traditional net 401k take-home (ordinary income tax). Gold =
                 Traditional reinvested savings net (0–20% LTCG, kicks in once
-                401k depletes). Blue = Roth take-home (tax-free).{" "}
+                401k depletes). Purple = Roth take-home (tax-free).{" "}
                 {equalNetMode
-                  ? `Equal after-tax income mode: Roth withdraws ${formatCurrency(result.annualTradNetIncome)}/yr to match Traditional's net — blue bars are shorter but the Roth balance lasts longer.`
-                  : `Equal gross withdrawal mode: Roth draws the full ${formatCurrency(inputs.retirement401kWithdrawal)}/yr — blue bars are taller (no taxes) but the balance depletes faster.`}
+                  ? `Equal after-tax income mode: Roth withdraws ${formatDollars(result.annualTradNetIncome)}/yr to match Traditional's net — purple bars are shorter but the Roth balance lasts longer.`
+                  : `Equal gross withdrawal mode: Roth draws the full ${formatDollars(inputs.retirement401kWithdrawal)}/yr — purple bars are taller (no taxes) but the balance depletes faster.`}
               </p>
             </div>
           )}

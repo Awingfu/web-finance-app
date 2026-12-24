@@ -19,6 +19,17 @@ export const formatCurrency = (num: number): string => {
   return formatter.format(num);
 };
 
+const wholeDollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+/** Dollar amounts without cents, for estimates where cents mean nothing: $428,736 */
+export const formatDollars = (num: number): string =>
+  // Adding 0 turns -0 into 0, which would otherwise print as "-$0"
+  wholeDollars.format(Math.round(num) + 0);
+
 /**
  * Formats numbers to string with a percent sign
  * @param num number to format

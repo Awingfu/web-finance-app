@@ -25,6 +25,7 @@ export {
   clamp,
   formatChartDollar,
   formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   downloadCSV,

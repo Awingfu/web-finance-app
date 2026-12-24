@@ -1,7 +1,13 @@
 import { useState, useMemo } from "react";
-import { Alert, Form, InputGroup } from "react-bootstrap";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
-import { formatCurrency, formatStateValue, clamp } from "../../src/utils";
+import { Form, InputGroup } from "react-bootstrap";
+import {
+  Footer,
+  Header,
+  PhoneCollapse,
+  ResultHeadline,
+  TooltipOnHover,
+} from "../../src/components";
+import { formatDollars, formatStateValue, clamp } from "../../src/utils";
 import {
   _401k_maximum_contribution_individual as K401_BASE,
   _401k_maximum_contribution_individual_over50 as K401_CATCHUP,
@@ -35,20 +41,6 @@ const MONTH_NAMES = [
   "December",
 ];
 
-// ─── Step Colors ──────────────────────────────────────────────────────────────
-
-const STEP_COLORS = [
-  "#e67e22", // 1 — orange (starter EF)
-  "#27ae60", // 2 — green (free money)
-  "#e74c3c", // 3 — red (high-interest debt)
-  "#f39c12", // 4 — amber (full EF)
-  "#3498db", // 5 — blue (HSA)
-  "#9b59b6", // 6 — purple (IRA)
-  "#2980b9", // 7 — dark blue (401k)
-  "#c0392b", // 8 — dark red (medium debt)
-  "#1abc9c", // 9 — teal (investing)
-];
-
 // ─── Step Definitions ─────────────────────────────────────────────────────────
 
 interface StepDef {
@@ -62,7 +54,7 @@ interface StepDef {
 
 const STEP_DEFS: StepDef[] = [
   {
-    title: "Build a Starter Emergency Fund",
+    title: "Build a starter emergency fund",
     subtitle: "First $1,000 — your financial safety net",
     why: "One small unexpected expense shouldn't push you into high-interest debt. $1,000 covers most minor emergencies while you work on the rest of the plan.",
     skippable: false,
@@ -70,7 +62,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Contribute to 401k up to Employer Match",
+    title: "Contribute to 401k up to employer match",
     subtitle: "Free money — an instant 50–100% return",
     why: "An employer match is an immediate guaranteed return. There is no investment that competes with it. Always capture the full match before anything else.",
     skippable: true,
@@ -78,7 +70,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Pay Off High-Interest Debt",
+    title: "Pay off high-interest debt",
     subtitle: "Credit cards, payday loans — above ~7% APR",
     why: "High-interest debt costs more than markets reliably return. Paying off a 20% APR card is equivalent to a guaranteed 20% risk-free investment.",
     skippable: false,
@@ -86,7 +78,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Build a Full Emergency Fund",
+    title: "Build a full emergency fund",
     subtitle: "3–6 months of essential expenses",
     why: "A full cushion lets you survive job loss or major expenses without derailing your finances or going into debt. Choose 6 months if your income is variable.",
     skippable: false,
@@ -94,7 +86,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Max Your HSA",
+    title: "Max your HSA",
     subtitle: "Triple tax advantage — the best account available",
     why: "HSA contributions are tax-deductible, grow tax-free, and withdraw tax-free for medical expenses. Invest the balance and reimburse yourself years later.",
     skippable: true,
@@ -102,7 +94,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Max Your IRA",
+    title: "Max your IRA",
     subtitle: "Roth (or Traditional if income limits apply)",
     why: "An IRA gives you more investment choices and lower fees than most 401k plans, with the same tax-advantaged compounding. Roth grows and withdraws tax-free.",
     skippable: false,
@@ -110,7 +102,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Max Your 401k",
+    title: "Max your 401k",
     subtitle: "Fill the full annual limit, beyond the match",
     why: "After maxing your IRA, go back to max the 401k. More tax-advantaged space, despite higher fees and fewer fund choices.",
     skippable: false,
@@ -118,7 +110,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Pay Off Medium-Interest Debt",
+    title: "Pay off medium-interest debt",
     subtitle: "Student loans, auto loans — 4–7% APR",
     why: "At these rates, the math is close to market returns. Many people pay this off for the guaranteed return and peace of mind.",
     skippable: false,
@@ -126,7 +118,7 @@ const STEP_DEFS: StepDef[] = [
     neverDone: false,
   },
   {
-    title: "Invest & Save for Goals",
+    title: "Invest and save for goals",
     subtitle: "Taxable brokerage, down payment, low-interest debt",
     why: "With all higher priorities covered, invest in a taxable brokerage for long-term wealth, save for a home, or pay down low-interest debt (mortgage, loans < 4%).",
     skippable: false,
@@ -236,17 +228,17 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
 
   // Limit labels
   const limitLabels: (string | null)[] = [
-    `Target: ${formatCurrency(STARTER_EF)}`,
+    `Target: ${formatDollars(STARTER_EF)}`,
     has401kMatch
-      ? `Up to ${matchUpToPercent}% of salary · ${formatCurrency((matchUpToPercent / 100) * annualSalary)} / yr`
+      ? `Up to ${matchUpToPercent}% of salary · ${formatDollars((matchUpToPercent / 100) * annualSalary)} / yr`
       : null,
     null,
-    `Target: ${formatCurrency(efTarget)} (${emergencyFundTargetMonths} months)`,
+    `Target: ${formatDollars(efTarget)} (${emergencyFundTargetMonths} months)`,
     hsaEligible
-      ? `${TAX_YEAR} limit: ${formatCurrency(hsaLimit)} (${hsaCoverage})`
+      ? `${TAX_YEAR} limit: ${formatDollars(hsaLimit)} (${hsaCoverage})`
       : null,
-    `${TAX_YEAR} limit: ${formatCurrency(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
-    `${TAX_YEAR} limit: ${formatCurrency(k401Limit)}${isHigherCatchup ? " (60–63 catch-up)" : age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatDollars(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatDollars(k401Limit)}${isHigherCatchup ? " (60–63 catch-up)" : age50Plus ? " (50+ catch-up)" : ""}`,
     null,
     null,
   ];
@@ -280,7 +272,7 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
   const progressData: { pct: number | null; label: string | null }[] = [
     {
       pct: Math.min(100, (emergencyFundBalance / STARTER_EF) * 100),
-      label: `${formatCurrency(emergencyFundBalance)} / ${formatCurrency(STARTER_EF)}`,
+      label: `${formatDollars(emergencyFundBalance)} / ${formatDollars(STARTER_EF)}`,
     },
     {
       pct:
@@ -295,7 +287,7 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
       pct: null,
       label:
         highInterestDebtBalance > 0
-          ? `${formatCurrency(highInterestDebtBalance)} remaining`
+          ? `${formatDollars(highInterestDebtBalance)} remaining`
           : null,
     },
     {
@@ -303,7 +295,7 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
         efTarget > 0
           ? Math.min(100, (emergencyFundBalance / efTarget) * 100)
           : 100,
-      label: `${formatCurrency(emergencyFundBalance)} / ${formatCurrency(efTarget)}`,
+      label: `${formatDollars(emergencyFundBalance)} / ${formatDollars(efTarget)}`,
     },
     {
       pct:
@@ -311,7 +303,7 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
           ? Math.min(100, (hsaContributedThisYear / hsaLimit) * 100)
           : null,
       label: hsaEligible
-        ? `${formatCurrency(hsaContributedThisYear)} / ${formatCurrency(hsaLimit)}`
+        ? `${formatDollars(hsaContributedThisYear)} / ${formatDollars(hsaLimit)}`
         : null,
     },
     {
@@ -319,20 +311,20 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
         iraLimit > 0
           ? Math.min(100, (iraContributedThisYear / iraLimit) * 100)
           : 100,
-      label: `${formatCurrency(iraContributedThisYear)} / ${formatCurrency(iraLimit)}`,
+      label: `${formatDollars(iraContributedThisYear)} / ${formatDollars(iraLimit)}`,
     },
     {
       pct:
         k401Limit > 0
           ? Math.min(100, (k401ContributedThisYear / k401Limit) * 100)
           : 100,
-      label: `${formatCurrency(k401ContributedThisYear)} / ${formatCurrency(k401Limit)}`,
+      label: `${formatDollars(k401ContributedThisYear)} / ${formatDollars(k401Limit)}`,
     },
     {
       pct: null,
       label:
         mediumInterestDebtBalance > 0
-          ? `${formatCurrency(mediumInterestDebtBalance)} remaining`
+          ? `${formatDollars(mediumInterestDebtBalance)} remaining`
           : null,
     },
     { pct: null, label: null },
@@ -468,7 +460,6 @@ function StepCard({
     limitLabel,
     isAnnualCapped,
   } = result;
-  const color = STEP_COLORS[idx];
   const isDimmed = status === "future" && allocation === 0;
 
   const circleClass =
@@ -484,15 +475,15 @@ function StepCard({
     if (allocation <= 0 || status === "done" || status === "skipped")
       return null;
     if (idx === 1)
-      return `Redirect ${formatCurrency(allocation)}/mo to 401k to capture match`;
-    if (idx === 8) return `${formatCurrency(allocation)}/mo → ongoing`;
+      return `Redirect ${formatDollars(allocation)}/mo to 401k to capture match`;
+    if (idx === 8) return `${formatDollars(allocation)}/mo → ongoing`;
     if (isAnnualCapped && monthsToComplete !== null) {
       const canMax = monthsToComplete <= monthsRemaining;
       return canMax
-        ? `${formatCurrency(allocation)}/mo · on track to max by year-end`
-        : `${formatCurrency(allocation)}/mo · won't max this year at this rate`;
+        ? `${formatDollars(allocation)}/mo · on track to max by year-end`
+        : `${formatDollars(allocation)}/mo · won't max this year at this rate`;
     }
-    const base = `${formatCurrency(allocation)}/mo allocated`;
+    const base = `${formatDollars(allocation)}/mo allocated`;
     return monthsToComplete
       ? `${base} · ${fmtMonths(monthsToComplete)} to complete`
       : base;
@@ -501,10 +492,7 @@ function StepCard({
   return (
     <div className={styles.stepRow}>
       <div className={styles.stepLeft}>
-        <div
-          className={`${styles.stepCircle} ${circleClass}`}
-          style={{ borderColor: color }}
-        >
+        <div className={`${styles.stepCircle} ${circleClass}`}>
           {status === "done" ? "✓" : status === "skipped" ? "–" : idx + 1}
         </div>
         {!isLast && <div className={styles.stepLine} />}
@@ -540,10 +528,7 @@ function StepCard({
             <div className={styles.progressWrap}>
               <div
                 className={styles.progressFill}
-                style={{
-                  width: `${progressPct}%`,
-                  backgroundColor: status === "done" ? "#2ecc71" : color,
-                }}
+                style={{ width: `${progressPct}%` }}
               />
             </div>
             {progressLabel && (
@@ -617,19 +602,18 @@ export default function MoneyFlow() {
       <Header titleName="Where Should My Money Go?" />
 
       <main className={retirementStyles.main}>
-        <h1>Where Should My Money Go?</h1>
+        <h1>Where should my money go?</h1>
         <p>
-          The Reddit r/personalfinance &ldquo;Prime Directive&rdquo; — a
-          priority order for every dollar of surplus income. Enter your
-          situation and see exactly where your next dollar should go, and how
-          long each step will take.
+          A priority order for every spare dollar, from the r/personalfinance
+          community on Reddit. Enter your situation to see your next step and
+          how long each one takes.
         </p>
       </main>
 
       <div className={retirementStyles.content}>
         {/* ── FORM ──────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
-          <p className={shared.sectionLabel}>Income & Budget</p>
+          <h2 className={shared.sectionLabel}>Income and budget</h2>
 
           <Form.Check
             type="switch"
@@ -650,30 +634,28 @@ export default function MoneyFlow() {
             />
           )}
 
-          <div className={shared.threeCol}>
-            <div className={shared.col}>
-              <Form.Label>Current Month</Form.Label>
-              <TooltipOnHover
-                text="Used to calculate how many months remain in the year for annual contribution limits (HSA, IRA, 401k)."
-                nest={
-                  <Form.Select
-                    className="mb-3"
-                    value={inputs.currentMonth}
-                    onChange={(e) =>
-                      setField("currentMonth", parseInt(e.target.value))
-                    }
-                  >
-                    {MONTH_NAMES.map((name, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {name} ({13 - (i + 1)} mo left)
-                      </option>
-                    ))}
-                  </Form.Select>
+          <Form.Label>Current month</Form.Label>
+          <TooltipOnHover
+            text="Used to calculate how many months remain in the year for annual contribution limits (HSA, IRA, 401k)."
+            nest={
+              <Form.Select
+                className="mb-3"
+                value={inputs.currentMonth}
+                onChange={(e) =>
+                  setField("currentMonth", parseInt(e.target.value))
                 }
-              />
-            </div>
+              >
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {name} ({13 - (i + 1)} mo left)
+                  </option>
+                ))}
+              </Form.Select>
+            }
+          />
+          <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Monthly Take-Home Pay</Form.Label>
+              <Form.Label>Monthly take-home pay</Form.Label>
               <TooltipOnHover
                 text="Your monthly income after taxes and any pre-tax deductions (e.g., current 401k contributions already being taken out)."
                 nest={
@@ -695,7 +677,7 @@ export default function MoneyFlow() {
               />
             </div>
             <div className={shared.col}>
-              <Form.Label>Monthly Essential Expenses</Form.Label>
+              <Form.Label>Monthly essential expenses</Form.Label>
               <TooltipOnHover
                 text="Rent/mortgage, food, utilities, transportation, insurance, and minimum debt payments. Exclude discretionary spending."
                 nest={
@@ -717,29 +699,20 @@ export default function MoneyFlow() {
               />
               <p className={shared.rateHint}>
                 Surplus:{" "}
-                <strong
-                  style={{
-                    color:
-                      surplus > 0
-                        ? "#2ecc71"
-                        : surplus < 0
-                          ? "#e74c3c"
-                          : undefined,
-                  }}
-                >
+                <strong>
                   {surplus >= 0
-                    ? formatCurrency(surplus)
-                    : `−${formatCurrency(-surplus)}`}
+                    ? formatDollars(surplus)
+                    : `−${formatDollars(-surplus)}`}
                 </strong>
               </p>
             </div>
           </div>
 
-          <p className={shared.sectionLabel}>Emergency Fund</p>
+          <h2 className={shared.sectionLabel}>Emergency fund</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Full Emergency Fund Target</Form.Label>
+              <Form.Label>Full emergency fund target</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.emergencyFundTargetMonths}
@@ -750,16 +723,12 @@ export default function MoneyFlow() {
                   )
                 }
               >
-                <option value={3}>
-                  3 months ({formatCurrency(inputs.monthlyExpenses * 3)})
-                </option>
-                <option value={6}>
-                  6 months ({formatCurrency(inputs.monthlyExpenses * 6)})
-                </option>
+                <option value={3}>3 months</option>
+                <option value={6}>6 months</option>
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Current Balance</Form.Label>
+              <Form.Label>Current balance</Form.Label>
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
                 <Form.Control
@@ -777,7 +746,7 @@ export default function MoneyFlow() {
             </div>
           </div>
 
-          <p className={shared.sectionLabel}>Employer 401k Match</p>
+          <h2 className={shared.sectionLabel}>Employer 401k match</h2>
 
           <Form.Check
             type="switch"
@@ -790,7 +759,7 @@ export default function MoneyFlow() {
 
           {inputs.has401kMatch && (
             <div className={styles.conditionalSection}>
-              <Form.Label>Base Salary + 401k Eligible Bonus</Form.Label>
+              <Form.Label>Base salary + 401k eligible bonus</Form.Label>
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
                 <Form.Control
@@ -850,11 +819,11 @@ export default function MoneyFlow() {
             </div>
           )}
 
-          <p className={shared.sectionLabel}>Medium to High Interest Debt</p>
+          <h2 className={shared.sectionLabel}>Medium to high interest debt</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Medium-Interest Debt (4–7% APR)</Form.Label>
+              <Form.Label>Medium-interest debt (4–7% APR)</Form.Label>
               <TooltipOnHover
                 text="Student loans, auto loans, and personal loans between 4–7% APR."
                 nest={
@@ -876,7 +845,7 @@ export default function MoneyFlow() {
               />
             </div>
             <div className={shared.col}>
-              <Form.Label>High-Interest Debt (&gt;7% APR)</Form.Label>
+              <Form.Label>High-interest debt (&gt;7% APR)</Form.Label>
               <TooltipOnHover
                 text="Credit cards, payday loans, and personal loans above ~7% APR. Do not include your mortgage."
                 nest={
@@ -899,7 +868,7 @@ export default function MoneyFlow() {
             </div>
           </div>
 
-          <p className={shared.sectionLabel}>HSA</p>
+          <h2 className={shared.sectionLabel}>HSA</h2>
 
           <Form.Check
             type="switch"
@@ -926,10 +895,10 @@ export default function MoneyFlow() {
                     }
                   >
                     <option value="single">
-                      Single ({formatCurrency(HSA_SINGLE)})
+                      Single ({formatDollars(HSA_SINGLE)})
                     </option>
                     <option value="family">
-                      Family ({formatCurrency(HSA_FAMILY)})
+                      Family ({formatDollars(HSA_FAMILY)})
                     </option>
                   </Form.Select>
                 </div>
@@ -954,7 +923,7 @@ export default function MoneyFlow() {
             </div>
           )}
 
-          <p className={shared.sectionLabel}>IRA & 401k (This Year)</p>
+          <h2 className={shared.sectionLabel}>IRA and 401k (this year)</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
@@ -977,7 +946,7 @@ export default function MoneyFlow() {
             <div className={shared.col}>
               <Form.Label>401k contributed</Form.Label>
               <TooltipOnHover
-                text={`Your own employee contributions only (excludes employer match). Used to track progress toward the ${formatCurrency(K401_BASE)} employee limit.`}
+                text={`Your own employee contributions only (excludes employer match). Used to track progress toward the ${formatDollars(K401_BASE)} employee limit.`}
                 nest={
                   <InputGroup className="mb-3 w-100">
                     <InputGroup.Text>$</InputGroup.Text>
@@ -1000,74 +969,55 @@ export default function MoneyFlow() {
         </Form>
 
         {/* ── LADDER ────────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
-          {negativeSurplus && (
-            <Alert variant="warning" className="mb-3">
-              <strong>Your expenses exceed your income.</strong> Before
-              following this priority order, focus on closing your budget gap —
-              increase income or reduce expenses.
-            </Alert>
-          )}
-
-          {allDone && (
-            <Alert variant="success" className="mb-3">
-              <strong>You&apos;ve completed all steps.</strong> Keep investing
-              your surplus in a taxable brokerage and work toward other goals.
-            </Alert>
-          )}
-
-          {/* Summary banner */}
-          {!negativeSurplus && (
-            <div className={styles.summaryBanner}>
-              <div className={styles.surplusRow}>
-                Monthly surplus:{" "}
-                <span className={styles.surplusAmount}>
-                  {formatCurrency(surplus)}
-                </span>
-              </div>
-              {currentStep && (
-                <div className={styles.priorityRow}>
-                  Current priority:{" "}
-                  <strong>
-                    Step {(currentStepIndex ?? 0) + 1} — {currentStep.title}
-                  </strong>
-                </div>
-              )}
-              {allDone && (
-                <div className={styles.priorityRow}>
-                  <strong>All steps complete — keep investing!</strong>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Step ladder */}
-          <div className={styles.ladder}>
-            {STEP_DEFS.map((def, i) => (
-              <StepCard
-                key={i}
-                idx={i}
-                def={def}
-                result={stepResults[i]}
-                isLast={i === STEP_DEFS.length - 1}
-                monthsRemaining={monthsRemaining}
-              />
-            ))}
-          </div>
-
-          <p className={shared.chartNote}>
-            Based on the r/personalfinance{" "}
-            <a
-              href="https://www.reddit.com/r/personalfinance/wiki/commontopics"
-              target="_blank"
-              rel="noopener noreferrer"
+        <div role="region" aria-label="Results" className={shared.results}>
+          {negativeSurplus ? (
+            <ResultHeadline
+              label="Each month, you're short by"
+              value={formatDollars(-surplus)}
             >
-              Prime Directive
-            </a>
-            . HSA, IRA, and 401k monthly amounts are spread over the months
-            remaining in the year from the selected month. State taxes and
-            investment returns not included.
-          </p>
+              Before following these steps, close the gap by spending less or
+              earning more.
+            </ResultHeadline>
+          ) : (
+            <ResultHeadline
+              label="Each month, you have"
+              value={formatDollars(surplus)}
+            >
+              {allDone
+                ? "You've finished every step. Keep investing it in a brokerage account, and put it toward your other goals."
+                : currentStep &&
+                  `Put it toward step ${(currentStepIndex ?? 0) + 1} first: ${currentStep.title}.`}
+            </ResultHeadline>
+          )}
+
+          <PhoneCollapse label={`See all ${STEP_DEFS.length} steps`}>
+            <div className={styles.ladder}>
+              {STEP_DEFS.map((def, i) => (
+                <StepCard
+                  key={i}
+                  idx={i}
+                  def={def}
+                  result={stepResults[i]}
+                  isLast={i === STEP_DEFS.length - 1}
+                  monthsRemaining={monthsRemaining}
+                />
+              ))}
+            </div>
+
+            <p className={shared.chartNote}>
+              Based on the r/personalfinance{" "}
+              <a
+                href="https://www.reddit.com/r/personalfinance/wiki/commontopics"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Prime Directive
+              </a>
+              . HSA, IRA, and 401k monthly amounts are spread over the months
+              remaining in the year from the selected month. State taxes and
+              investment returns not included.
+            </p>
+          </PhoneCollapse>
         </div>
       </div>
 

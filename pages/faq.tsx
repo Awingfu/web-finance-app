@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Accordion } from "react-bootstrap";
-import styles from "../styles/Home.module.scss";
+import styles from "../styles/Retirement.module.scss";
+import faqStyles from "../styles/Faq.module.scss";
 import { Header, Footer } from "../src/components";
 import {
   _401k_numbers_last_updated,
@@ -35,9 +36,7 @@ import {
   LTCG_BRACKETS_SINGLE as LTCG_SINGLE,
   LTCG_BRACKETS_MFJ as LTCG_MFJ,
 } from "../src/utils/retirement_tax_tables";
-import { formatCurrency } from "../src/utils";
-
-const formatDollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+import { formatDollars } from "../src/utils";
 
 interface FaqItem {
   id: string;
@@ -53,7 +52,7 @@ interface FaqSection {
 
 const FAQ_SECTIONS: FaqSection[] = [
   {
-    page: "Paycheck Calculator",
+    page: "Paycheck calculator",
     href: "/paycheck",
     items: [
       {
@@ -204,18 +203,17 @@ const FAQ_SECTIONS: FaqSection[] = [
             </p>
             <ul>
               <li>
-                Under 50:{" "}
-                {formatCurrency(_401k_maximum_contribution_individual)}
+                Under 50: {formatDollars(_401k_maximum_contribution_individual)}
               </li>
               <li>
                 50 or older (catch-up):{" "}
-                {formatCurrency(_401k_maximum_contribution_individual_over50)}{" "}
-                (an extra {formatCurrency(_401k_catchup)})
+                {formatDollars(_401k_maximum_contribution_individual_over50)}{" "}
+                (an extra {formatDollars(_401k_catchup)})
               </li>
               <li>
                 Turning 60, 61, 62, or 63 this year:{" "}
-                {formatCurrency(_401k_maximum_contribution_individual_60_to_63)}{" "}
-                (an extra {formatCurrency(_401k_catchup_60_to_63)})
+                {formatDollars(_401k_maximum_contribution_individual_60_to_63)}{" "}
+                (an extra {formatDollars(_401k_catchup_60_to_63)})
               </li>
             </ul>
             <p>
@@ -232,17 +230,17 @@ const FAQ_SECTIONS: FaqSection[] = [
             </p>
             <ul>
               <li>
-                Under 50: {formatCurrency(_401k_maximum_contribution_total)}
+                Under 50: {formatDollars(_401k_maximum_contribution_total)}
               </li>
               <li>
                 50 or older (catch-up):{" "}
-                {formatCurrency(
+                {formatDollars(
                   _401k_maximum_contribution_total + _401k_catchup,
                 )}
               </li>
               <li>
                 Turning 60, 61, 62, or 63 this year:{" "}
-                {formatCurrency(
+                {formatDollars(
                   _401k_maximum_contribution_total + _401k_catchup_60_to_63,
                 )}
               </li>
@@ -267,13 +265,13 @@ const FAQ_SECTIONS: FaqSection[] = [
             </p>
             <ul>
               <li>
-                Under 50: {formatCurrency(_IRA_maximum_contribution_individual)}
+                Under 50: {formatDollars(_IRA_maximum_contribution_individual)}
                 /year
               </li>
               <li>
                 50 or older (catch-up):{" "}
-                {formatCurrency(_IRA_maximum_contribution_individual_over50)}
-                /year (an extra {formatCurrency(_IRA_catchup)})
+                {formatDollars(_IRA_maximum_contribution_individual_over50)}
+                /year (an extra {formatDollars(_IRA_catchup)})
               </li>
             </ul>
             <p>A few additional rules to keep in mind:</p>
@@ -318,16 +316,16 @@ const FAQ_SECTIONS: FaqSection[] = [
             </p>
             <ul>
               <li>
-                Self-only coverage: {formatCurrency(maximum_HSA_contribution)}
+                Self-only coverage: {formatDollars(maximum_HSA_contribution)}
                 /year
               </li>
               <li>
                 Family coverage:{" "}
-                {formatCurrency(maximum_HSA_contribution_family)}/year
+                {formatDollars(maximum_HSA_contribution_family)}/year
               </li>
               <li>
                 55 or older (catch-up): add{" "}
-                {formatCurrency(HSA_catchup_contribution)}/year to whichever
+                {formatDollars(HSA_catchup_contribution)}/year to whichever
                 limit applies
               </li>
             </ul>
@@ -410,7 +408,7 @@ const FAQ_SECTIONS: FaqSection[] = [
     ],
   },
   {
-    page: "Retirement Income Planner",
+    page: "Retirement income planner",
     href: "/retirement/income",
     items: [
       {
@@ -722,7 +720,7 @@ const FAQ_SECTIONS: FaqSection[] = [
     ],
   },
   {
-    page: "Roth Conversion Ladder",
+    page: "Roth conversion ladder",
     href: "/retirement/roth-conversion-ladder",
     items: [
       {
@@ -880,7 +878,7 @@ const FAQ_SECTIONS: FaqSection[] = [
     ],
   },
   {
-    page: "FIRE Calculator",
+    page: "FIRE calculator",
     href: "/retirement/fire",
     items: [
       {
@@ -1139,18 +1137,16 @@ function FAQ() {
     <div className={styles.container}>
       <Header titleName="FAQ" />
 
-      <main style={{ minHeight: "85vh", padding: "2rem 1rem" }}>
-        <h1 className="mb-1">Frequently Asked Questions</h1>
-        <p className="text-muted mb-4">
-          Common questions about how each calculator works.
-        </p>
+      <main className={`${styles.main} ${faqStyles.main}`}>
+        <h1>Frequently asked questions</h1>
+        <p>How each calculator works, and what it assumes.</p>
 
         {FAQ_SECTIONS.map((section) => (
-          <section key={section.page} className="mb-5">
-            <h2 className="h5 mb-3">
+          <section key={section.page} className={faqStyles.section}>
+            <h2>
               <Link href={section.href}>{section.page}</Link>
             </h2>
-            <Accordion alwaysOpen={false}>
+            <Accordion flush>
               {section.items.map((item) => (
                 <Accordion.Item key={item.id} eventKey={item.id}>
                   <Accordion.Header>{item.question}</Accordion.Header>

@@ -7,10 +7,17 @@ import {
   InputGroup,
   Table,
 } from "react-bootstrap";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+import {
+  Footer,
+  Header,
+  PhoneCollapse,
+  ResultHeadline,
+  TooltipOnHover,
+} from "../../src/components";
 import {
   downloadCSV,
   formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   RetirementTable,
@@ -23,6 +30,7 @@ import {
   _401k_numbers_last_updated,
 } from "../../src/utils/constants";
 import styles from "../../styles/Retirement.module.scss";
+import shared from "../../styles/shared.module.scss";
 import { RetirementState, PreferencesState } from "../../src/utils/types";
 
 const payPeriodAlreadyPassedIcon = "\u203E"; // overline
@@ -179,15 +187,16 @@ function RetirementSavings() {
     (acc: { [key: string]: JSX.Element }, alertKey) => {
       if (alerts[alertKey]) {
         acc[alertKey] = (
-          <Alert className="mb-3" variant="secondary">
-            {alertMessages[alertKey]}
-          </Alert>
+          <Alert variant="secondary">{alertMessages[alertKey]}</Alert>
         );
       }
       return acc;
     },
     {},
   );
+
+  const lastPeriod = table.getTable()[retirement.numberOfPayPeriods - 1];
+  const contributed = lastPeriod.cumulativeIndividualAmount;
 
   const setAmountsSoFarToZero = () => {
     setRetirementValue("individualContributionAmountSoFar", 0);
@@ -261,16 +270,16 @@ function RetirementSavings() {
       <Header titleName="401k Optimizer" />
 
       <main className={styles.main}>
-        <h1>401k Optimizer</h1>
+        <h1>401k optimizer</h1>
         <p>
-          Optimize your 401k contributions by frontloading while ensuring
-          minimum contributions throughout the year.
+          Plan how much to put in your 401k from each paycheck, so you reach the
+          yearly limit and still get your employer&apos;s match.
         </p>
       </main>
 
       <div className={styles.content}>
         <Form className={styles.form}>
-          <Form.Label>Contribution Strategy</Form.Label>
+          <Form.Label>Contribution strategy</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Select
               onChange={(e) =>
@@ -292,7 +301,7 @@ function RetirementSavings() {
             </Form.Select>
           </InputGroup>
 
-          <Form.Label>Annual Salary</Form.Label>
+          <Form.Label>Annual salary</Form.Label>
           <InputGroup className="mb-3 w-100">
             <InputGroup.Text>$</InputGroup.Text>
             <Form.Control
@@ -303,7 +312,7 @@ function RetirementSavings() {
             />
           </InputGroup>
 
-          <Form.Label>Number of Pay Periods this Year</Form.Label>
+          <Form.Label>Number of pay periods this year</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Control
               type="number"
@@ -313,7 +322,7 @@ function RetirementSavings() {
             />
           </InputGroup>
 
-          <Form.Label>Minimum Desired Paycheck Contribution</Form.Label>
+          <Form.Label>Minimum desired paycheck contribution</Form.Label>
           <TooltipOnHover
             text="% of income between 0 and 100. Set this to ensure your employer will match your contributions if they calculate the match based on each pay period instead of the whole year."
             nest={
@@ -338,7 +347,7 @@ function RetirementSavings() {
             }
           />
 
-          <Form.Label>Maximum Paycheck Contribution</Form.Label>
+          <Form.Label>Maximum paycheck contribution</Form.Label>
           <TooltipOnHover
             text="% of income between 0 and 100. This is the maximum amount you are comfortable or allowed to contribute."
             nest={
@@ -359,11 +368,11 @@ function RetirementSavings() {
           <TooltipOnHover
             text="Check this if your 401k automatically limits individual contributions."
             nest={
-              <InputGroup className={styles.checkbox}>
+              <InputGroup className="mb-2">
                 <Form.Check
                   type="checkbox"
                   onChange={(e) => updateToggle(e, "automaticallyCap401k")}
-                  label="401k Limits Contributions"
+                  label="401k limits contributions"
                   checked={preferences.automaticallyCap401k}
                 />
               </InputGroup>
@@ -373,11 +382,11 @@ function RetirementSavings() {
           <TooltipOnHover
             text="Check this to add contributions in past pay periods in the year."
             nest={
-              <InputGroup className={styles.checkbox}>
+              <InputGroup className="mb-2">
                 <Form.Check
                   type="checkbox"
                   onChange={(e) => updateToggle(e, "addExistingContributions")}
-                  label="Add Existing Contributions"
+                  label="Add existing contributions"
                   checked={preferences.addExistingContributions}
                 />
               </InputGroup>
@@ -385,7 +394,7 @@ function RetirementSavings() {
           />
           {preferences.addExistingContributions && (
             <FormGroup>
-              <Form.Label>Number of Pay Periods So Far</Form.Label>
+              <Form.Label>Number of pay periods so far</Form.Label>
               <InputGroup className="mb-3 w-100">
                 <Form.Control
                   type="number"
@@ -402,7 +411,7 @@ function RetirementSavings() {
                 />
               </InputGroup>
 
-              <Form.Label>Amount Contributed to 401k So Far</Form.Label>
+              <Form.Label>Amount contributed to 401k so far</Form.Label>
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
                 <Form.Control
@@ -428,11 +437,11 @@ function RetirementSavings() {
           <TooltipOnHover
             text="This tool does not limit employer contributions to the total 401k limit."
             nest={
-              <InputGroup className={styles.checkbox}>
+              <InputGroup className="mb-2">
                 <Form.Check
                   type="checkbox"
                   onChange={(e) => updateToggle(e, "showEmployerMatch")}
-                  label="Employer Contributions"
+                  label="Employer contributions"
                   checked={preferences.showEmployerMatch}
                 />
               </InputGroup>
@@ -442,7 +451,7 @@ function RetirementSavings() {
             <FormGroup>
               {preferences.addExistingContributions && (
                 <>
-                  <Form.Label>Employer Contributions So Far</Form.Label>
+                  <Form.Label>Employer contributions so far</Form.Label>
                   <InputGroup className="mb-3 w-100">
                     <InputGroup.Text>$</InputGroup.Text>
                     <Form.Control
@@ -466,7 +475,7 @@ function RetirementSavings() {
                 </>
               )}
 
-              <Form.Label>Employer 401k Base Contribution</Form.Label>
+              <Form.Label>Employer 401k base contribution</Form.Label>
               <TooltipOnHover
                 text="This is how much your employer contributes regardless of your contributions."
                 nest={
@@ -491,14 +500,12 @@ function RetirementSavings() {
                   </InputGroup>
                 }
               />
-              <Form.Label className={styles.inlineGroupFormLabel}>
-                Employer 401k Match
-              </Form.Label>
+              <Form.Label>Employer 401k match</Form.Label>
               <TooltipOnHover
                 text="This is how much your employer contributes dependent on your contributions."
                 nest={
                   <div className={styles.inlineGroup}>
-                    <InputGroup className={styles.inlineChildren}>
+                    <InputGroup>
                       <Form.Control
                         type="number"
                         onWheel={(e) => e.currentTarget.blur()}
@@ -517,8 +524,8 @@ function RetirementSavings() {
                       />
                       <InputGroup.Text>%</InputGroup.Text>
                     </InputGroup>
-                    <p className="styles."> Up To </p>
-                    <InputGroup className={styles.inlineChildren}>
+                    <p>up to</p>
+                    <InputGroup>
                       <Form.Control
                         type="number"
                         onWheel={(e) => e.currentTarget.blur()}
@@ -546,7 +553,7 @@ function RetirementSavings() {
           <TooltipOnHover
             text="A.K.A. Mega Backdoor Roth. This tool assumes your plan cannot limit this amount and may round down the after-tax contribution."
             nest={
-              <InputGroup className={styles.checkbox}>
+              <InputGroup className="mb-2">
                 <Form.Check
                   type="checkbox"
                   onChange={(e) => {
@@ -555,7 +562,7 @@ function RetirementSavings() {
                       setPreferenceValue("prioritizeMegaBackdoor", false);
                     }
                   }}
-                  label="Show After-Tax 401k"
+                  label="Show after-tax 401k"
                   checked={preferences.showMegaBackdoor}
                 />
               </InputGroup>
@@ -565,11 +572,11 @@ function RetirementSavings() {
             <TooltipOnHover
               text="When enabled, each paycheck contributes the minimum needed for employer match, then fills remaining capacity with after-tax (mega backdoor). Once the after-tax max is reached, reverts to the selected strategy for individual pre-tax contributions."
               nest={
-                <InputGroup className={styles.checkbox}>
+                <InputGroup className="mb-2">
                   <Form.Check
                     type="checkbox"
                     onChange={(e) => updateToggle(e, "prioritizeMegaBackdoor")}
-                    label="Prioritize Mega Backdoor"
+                    label="Prioritize mega backdoor"
                     checked={preferences.prioritizeMegaBackdoor}
                   />
                 </InputGroup>
@@ -579,7 +586,7 @@ function RetirementSavings() {
           {preferences.addExistingContributions &&
             preferences.showMegaBackdoor && (
               <>
-                <Form.Label>After-Tax Contributions So Far</Form.Label>
+                <Form.Label>After-tax contributions so far</Form.Label>
                 <InputGroup className="mb-3 w-100">
                   <InputGroup.Text>$</InputGroup.Text>
                   <Form.Control
@@ -603,7 +610,7 @@ function RetirementSavings() {
             )}
           {preferences.showMegaBackdoor && (
             <>
-              <Form.Label>Estimated Maximum Employer Contribution</Form.Label>
+              <Form.Label>Estimated maximum employer contribution</Form.Label>
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
                 <Form.Control
@@ -612,7 +619,7 @@ function RetirementSavings() {
                   value={table.maxEmployerAmount}
                 />
               </InputGroup>
-              <Form.Label>Maximum After-Tax Contribution</Form.Label>
+              <Form.Label>Maximum after-tax contribution</Form.Label>
               <TooltipOnHover
                 text={`This is the result of (Total - Individual - Employer) Contribution Maximums = ${retirement.max401kTotalAmount} - ${retirement.max401kIndividualAmount} - ${table.maxEmployerAmount}.`}
                 nest={
@@ -630,17 +637,17 @@ function RetirementSavings() {
             </>
           )}
 
-          <InputGroup className={styles.checkbox}>
+          <InputGroup className="mb-2">
             <Form.Check
               type="checkbox"
               onChange={(e) => updateToggle(e, "update401kLimits")}
-              label="Update 401k Limits"
+              label="Update 401k limits"
               checked={preferences.update401kLimits}
             />
           </InputGroup>
           {preferences.update401kLimits && (
             <>
-              <Form.Label>401k Maximum for Individual Contribution</Form.Label>
+              <Form.Label>401k maximum for individual contribution</Form.Label>
               <TooltipOnHover
                 text={`The maximum in ${_401k_numbers_last_updated} is $${_401k_maximum_contribution_individual}.`}
                 nest={
@@ -663,7 +670,7 @@ function RetirementSavings() {
           )}
           {preferences.update401kLimits && preferences.showMegaBackdoor && (
             <>
-              <Form.Label>401k Total Maximum</Form.Label>
+              <Form.Label>401k total maximum</Form.Label>
               <TooltipOnHover
                 text={`The maximum in ${_401k_numbers_last_updated} is $${_401k_maximum_contribution_total}.`}
                 nest={
@@ -682,121 +689,124 @@ function RetirementSavings() {
           )}
         </Form>
 
-        <div className={styles.table}>
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            className="mb-2"
-            onClick={download401kCSV}
+        <section aria-label="Results" className={shared.results}>
+          <ResultHeadline
+            label="By the end of the year, you'll put in"
+            value={formatDollars(contributed)}
           >
-            Download CSV
-          </Button>
-          <Table hover responsive size="sm" className="mb-3">
-            <thead>
-              <tr>
-                <th>Pay Period</th>
-                <th>Gross Pay ($)</th>
-                <th>Contribution (%)</th>
-                <th>Contribution ($)</th>
-                {preferences.showEmployerMatch && (
-                  <th> Employer Contribution ($) </th>
-                )}
-                {preferences.showMegaBackdoor && (
-                  <th> After-Tax Contribution (%) </th>
-                )}
-                {preferences.showMegaBackdoor && (
-                  <th> After-Tax Contribution ($) </th>
-                )}
-                <th>Cumulative ($)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {table.getTable().map((row: RetirementTableRow) => (
-                <tr key={row.rowKey}>
-                  <td className={styles.thicc}>{row.rowKey}</td>
-                  <td>{formatCurrency(row.payPerPayPeriod)}</td>
-                  <td>
-                    {(() => {
-                      if (row.payPerPayPeriod <= 0)
-                        return formatPercent(row.contributionFraction);
+            {contributed >= retirement.max401kIndividualAmount
+              ? `That reaches the ${formatDollars(retirement.max401kIndividualAmount)} limit.`
+              : `That's ${formatDollars(retirement.max401kIndividualAmount - contributed)} under the ${formatDollars(retirement.max401kIndividualAmount)} limit.`}
+            {lastPeriod.cumulativeAmountTotal > contributed &&
+              ` With employer and after-tax contributions, the total is ${formatDollars(lastPeriod.cumulativeAmountTotal)}.`}
+          </ResultHeadline>
 
-                      const impliedAmount =
-                        row.contributionFraction * row.payPerPayPeriod;
-                      const realPct =
-                        (row.contributionAmount / row.payPerPayPeriod) * 100;
-
-                      if (impliedAmount - row.contributionAmount >= 0.005) {
-                        // ceiling case (auto-cap): show the set% and actual% in parens
-                        return (
-                          <>
-                            {formatPercent(row.contributionFraction)} (
-                            {realPct.toFixed(2)}%)
-                          </>
-                        );
-                      }
-
-                      // show integer % when it implies the same dollar amount, else 2 decimal places
-                      const intPct = Math.round(realPct);
-                      return Math.abs(realPct - intPct) < 0.005
-                        ? `${intPct}%`
-                        : `${realPct.toFixed(2)}%`;
-                    })()}
-                  </td>
-                  <td>{formatCurrency(row.contributionAmount)}</td>
-                  {preferences.showEmployerMatch && (
-                    <td>{formatCurrency(row.employerAmount)}</td>
-                  )}
-                  {preferences.showMegaBackdoor && (
-                    <td>{formatPercent(row.afterTaxPercent)}</td>
-                  )}
-                  {preferences.showMegaBackdoor && (
-                    <td>{formatCurrency(row.afterTaxAmount)}</td>
-                  )}
-                  <td>{formatCurrency(row.cumulativeAmountTotal)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>Total</td>
-                <td>{formatCurrency(table.salaryRemaining)}</td>
-                <td></td>
-                <td>
-                  {formatCurrency(
-                    table.getTable()[retirement.numberOfPayPeriods - 1]
-                      .cumulativeIndividualAmount,
-                  )}
-                </td>
-                {preferences.showEmployerMatch && (
-                  <td>
-                    {formatCurrency(
-                      table.getTable()[retirement.numberOfPayPeriods - 1]
-                        .cumulativeEmployerAmount,
-                    )}
-                  </td>
-                )}
-                {preferences.showMegaBackdoor && <td></td>}
-                {preferences.showMegaBackdoor && (
-                  <td>
-                    {formatCurrency(
-                      table.getTable()[retirement.numberOfPayPeriods - 1]
-                        .cumulativeAfterTaxAmount,
-                    )}
-                  </td>
-                )}
-                <td>
-                  {formatCurrency(
-                    table.getTable()[retirement.numberOfPayPeriods - 1]
-                      .cumulativeAmountTotal,
-                  )}
-                </td>
-              </tr>
-            </tfoot>
-          </Table>
           {Object.values(generatedAlerts).map((alert, index) => (
             <Fragment key={index}>{alert}</Fragment>
           ))}
-        </div>
+
+          <PhoneCollapse label="See every paycheck">
+            <Table hover responsive size="sm">
+              <thead>
+                <tr>
+                  <th>Paycheck</th>
+                  <th>Gross pay</th>
+                  <th>Rate</th>
+                  <th>You put in</th>
+                  {preferences.showEmployerMatch && <th>Employer</th>}
+                  {preferences.showMegaBackdoor && <th>After-tax rate</th>}
+                  {preferences.showMegaBackdoor && <th>After-tax</th>}
+                  <th>Total so far</th>
+                </tr>
+              </thead>
+              <tbody>
+                {table.getTable().map((row: RetirementTableRow) => (
+                  <tr key={row.rowKey}>
+                    <td>{row.rowKey}</td>
+                    <td>{formatCurrency(row.payPerPayPeriod)}</td>
+                    <td>
+                      {(() => {
+                        if (row.payPerPayPeriod <= 0)
+                          return formatPercent(row.contributionFraction);
+
+                        const impliedAmount =
+                          row.contributionFraction * row.payPerPayPeriod;
+                        const realPct =
+                          (row.contributionAmount / row.payPerPayPeriod) * 100;
+
+                        if (impliedAmount - row.contributionAmount >= 0.005) {
+                          // ceiling case (auto-cap): show the set% and actual% in parens
+                          return (
+                            <>
+                              {formatPercent(row.contributionFraction)} (
+                              {realPct.toFixed(2)}%)
+                            </>
+                          );
+                        }
+
+                        // show integer % when it implies the same dollar amount, else 2 decimal places
+                        const intPct = Math.round(realPct);
+                        return Math.abs(realPct - intPct) < 0.005
+                          ? `${intPct}%`
+                          : `${realPct.toFixed(2)}%`;
+                      })()}
+                    </td>
+                    <td>{formatCurrency(row.contributionAmount)}</td>
+                    {preferences.showEmployerMatch && (
+                      <td>{formatCurrency(row.employerAmount)}</td>
+                    )}
+                    {preferences.showMegaBackdoor && (
+                      <td>{formatPercent(row.afterTaxPercent)}</td>
+                    )}
+                    {preferences.showMegaBackdoor && (
+                      <td>{formatCurrency(row.afterTaxAmount)}</td>
+                    )}
+                    <td>{formatCurrency(row.cumulativeAmountTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td>{formatCurrency(table.salaryRemaining)}</td>
+                  <td></td>
+                  <td>
+                    {formatCurrency(
+                      table.getTable()[retirement.numberOfPayPeriods - 1]
+                        .cumulativeIndividualAmount,
+                    )}
+                  </td>
+                  {preferences.showEmployerMatch && (
+                    <td>
+                      {formatCurrency(
+                        table.getTable()[retirement.numberOfPayPeriods - 1]
+                          .cumulativeEmployerAmount,
+                      )}
+                    </td>
+                  )}
+                  {preferences.showMegaBackdoor && <td></td>}
+                  {preferences.showMegaBackdoor && (
+                    <td>
+                      {formatCurrency(
+                        table.getTable()[retirement.numberOfPayPeriods - 1]
+                          .cumulativeAfterTaxAmount,
+                      )}
+                    </td>
+                  )}
+                  <td>
+                    {formatCurrency(
+                      table.getTable()[retirement.numberOfPayPeriods - 1]
+                        .cumulativeAmountTotal,
+                    )}
+                  </td>
+                </tr>
+              </tfoot>
+            </Table>
+            <div className={shared.actions}>
+              <Button onClick={download401kCSV}>Download CSV</Button>
+            </div>
+          </PhoneCollapse>
+        </section>
       </div>
 
       <Footer />
