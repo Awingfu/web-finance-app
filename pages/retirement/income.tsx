@@ -9,11 +9,11 @@ import {
   Alert,
   Button,
   Form,
-  Table,
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
+  DataTable,
   Header,
   Footer,
   FormRow,
@@ -788,7 +788,7 @@ function RetirementIncome() {
           </div>
 
           {showTable && (
-            <Table hover responsive size="sm">
+            <DataTable label="Each year">
               <thead>
                 <tr>
                   <th>Age</th>
@@ -837,7 +837,7 @@ function RetirementIncome() {
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </DataTable>
           )}
         </section>
       </div>

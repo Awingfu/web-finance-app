@@ -26,7 +26,7 @@
 
   @media screen and (min-width: $medium) {
     order: 0;
-    flex: 1.7 1 0;
+    flex: 1 1 0;
   }
 
   > :global(.alert) {
@@ -125,6 +125,7 @@
 }
 
 .chartNote {
+  max-width: 46rem;
   margin: 0.75rem 0 0;
   font-size: 0.9375rem;
   color: var(--bs-secondary-color);
@@ -197,7 +198,7 @@
 
 .learnSection {
   width: 100%;
-  max-width: 1200px;
+  max-width: $page;
   margin: 0 auto;
   padding: 0 1.5rem 4rem;
 

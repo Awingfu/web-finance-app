@@ -1,3 +1,4 @@
+export { default as DataTable } from "./DataTable";
 export { default as Footer } from "./Footer";
 export { FormRow, FormRows } from "./FormRow";
 export { default as Header } from "./Header";

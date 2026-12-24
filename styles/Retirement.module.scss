@@ -13,7 +13,7 @@
 .main,
 .content {
   width: 100%;
-  max-width: 1200px;
+  max-width: $page;
   margin: 0 auto;
   padding: 0 1.5rem;
 
@@ -65,7 +65,8 @@
   min-width: 0;
 
   @media screen and (min-width: $medium) {
-    flex: 1 1 0;
+    // Extra width goes to the results, not the form
+    flex: 0 0 clamp(22rem, 27vw, 25rem);
   }
 }
 

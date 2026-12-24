@@ -917,17 +917,15 @@ export default function RothVsTraditional() {
                 </h2>
                 <LazyChart height={380}>
                   {({
-                    Bar,
-                    BarChart,
+                    Area,
+                    AreaChart,
                     CartesianGrid,
                     Legend,
                     Tooltip,
                     XAxis,
                     YAxis,
                   }) => (
-                    <BarChart
-                      barGap={0}
-                      barCategoryGap="12%"
+                    <AreaChart
                       data={result.yearlyData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                     >
@@ -956,19 +954,25 @@ export default function RothVsTraditional() {
                         itemSorter={null}
                         wrapperStyle={{ paddingBottom: 12 }}
                       />
-                      <Bar
+                      <Area
+                        type="monotone"
                         dataKey="accountBalance"
                         name="401k balance (both)"
                         stackId="a"
                         fill={CHART.green}
+                        stroke={CHART.green}
+                        fillOpacity={0.75}
                       />
-                      <Bar
+                      <Area
+                        type="monotone"
                         dataKey="taxSavingsBalance"
                         name="Traditional: tax savings reinvested"
-                        stackId="b"
+                        stackId="a"
                         fill={TRAD_COLOR}
+                        stroke={TRAD_COLOR}
+                        fillOpacity={0.75}
                       />
-                    </BarChart>
+                    </AreaChart>
                   )}
                 </LazyChart>
                 <p className={shared.chartNote}>
@@ -1224,18 +1228,17 @@ export default function RothVsTraditional() {
               <h2 className={shared.chartTitle}>Annual income</h2>
               <LazyChart height={280}>
                 {({
-                  Bar,
-                  BarChart,
+                  Line,
+                  LineChart,
                   CartesianGrid,
                   Legend,
                   Tooltip,
                   XAxis,
                   YAxis,
                 }) => (
-                  <BarChart
-                    barGap={0}
-                    barCategoryGap="12%"
-                    data={burndownChartData}
+                  <LineChart
+                    // The first row is the day you retire, before any income
+                    data={burndownChartData.slice(1)}
                     margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
                   >
                     <CartesianGrid vertical={false} />
@@ -1263,27 +1266,40 @@ export default function RothVsTraditional() {
                       itemSorter={null}
                       wrapperStyle={{ paddingBottom: 12 }}
                     />
-                    <Bar
+                    <Line
+                      type="stepAfter"
+                      strokeWidth={2}
+                      dot={false}
                       dataKey="otherIncome"
                       name="Ordinary income"
-                      fill={CHART.green}
+                      stroke={CHART.green}
                     />
-                    <Bar
+                    <Line
+                      type="stepAfter"
+                      strokeWidth={2}
+                      dot={false}
                       dataKey="annualTradNet"
                       name="Trad 401k net"
-                      fill={TRAD_COLOR}
+                      stroke={TRAD_COLOR}
                     />
-                    <Bar
+                    <Line
+                      type="stepAfter"
+                      strokeWidth={2}
+                      dot={false}
                       dataKey="tradSavingsNet"
                       name="Trad savings (LTCG)"
-                      fill={TRAD_SAVINGS_COLOR}
+                      stroke={TRAD_SAVINGS_COLOR}
                     />
-                    <Bar
+                    <Line
+                      type="stepAfter"
+                      strokeWidth={2}
+                      dot={false}
                       dataKey="annualRothNet"
                       name="Roth 401k net"
-                      fill={ROTH_COLOR}
+                      strokeDasharray="7 4"
+                      stroke={ROTH_COLOR}
                     />
-                  </BarChart>
+                  </LineChart>
                 )}
               </LazyChart>
               <p className={shared.chartNote}>
@@ -1292,8 +1308,8 @@ export default function RothVsTraditional() {
                 Traditional reinvested savings net (0–20% LTCG, kicks in once
                 401k depletes). Purple = Roth take-home (tax-free).{" "}
                 {equalNetMode
-                  ? `Equal after-tax income mode: Roth withdraws ${formatDollars(result.annualTradNetIncome)}/yr to match Traditional's net — purple bars are shorter but the Roth balance lasts longer.`
-                  : `Equal gross withdrawal mode: Roth draws the full ${formatDollars(inputs.retirement401kWithdrawal)}/yr — purple bars are taller (no taxes) but the balance depletes faster.`}
+                  ? `Equal after-tax income mode: Roth withdraws ${formatDollars(result.annualTradNetIncome)}/yr to match Traditional's net — the purple line is lower but the Roth balance lasts longer.`
+                  : `Equal gross withdrawal mode: Roth draws the full ${formatDollars(inputs.retirement401kWithdrawal)}/yr — the purple line is higher (no taxes) but the balance depletes faster.`}
               </p>
             </div>
           )}

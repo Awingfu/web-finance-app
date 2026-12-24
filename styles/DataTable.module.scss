@@ -1,0 +1,51 @@
+// A wide table inside the results panel (src/components/DataTable.tsx)
+
+.wrap {
+  container-type: inline-size;
+  position: relative;
+  overflow-x: auto;
+
+  // A shadow on the right edge while there's more to scroll to. The first
+  // layer moves with the table and covers the shadow at the end.
+  background:
+    linear-gradient(to left, var(--panel-bg) 40%, transparent) right / 48px 100%
+      no-repeat local,
+    linear-gradient(to left, var(--table-shadow), transparent) right / 16px 100%
+      no-repeat scroll;
+}
+
+.table {
+  th,
+  td {
+    padding: 0.5rem 0.625rem;
+    white-space: nowrap;
+
+    // Wide enough for more air between columns
+    @container (min-width: 800px) {
+      padding-inline: 0.75rem;
+    }
+
+    @container (min-width: 900px) {
+      padding-inline: 1rem;
+    }
+  }
+
+  thead th {
+    vertical-align: bottom;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  // Keeps the age or paycheck number in view while scrolling
+  tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-left: 0;
+    --bs-table-bg: var(--panel-bg);
+  }
+
+  tr > :last-child {
+    padding-right: 0.25rem;
+  }
+}
