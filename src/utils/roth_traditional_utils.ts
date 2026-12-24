@@ -26,11 +26,12 @@ import {
   getMarginalRateFromTable,
   getEffectiveIncrementalRate,
   getPresetTable,
-  STD_DEDUCTION_SINGLE_2026,
-  STD_DEDUCTION_MFJ_2026,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
 } from "./retirement_tax_tables";
+import { TAX_YEAR } from "./constants";
 
-export const ROTH_TRAD_LAST_UPDATED = 2026;
+export const ROTH_TRAD_LAST_UPDATED = TAX_YEAR;
 
 /**
  * Binary-search for the gross savings withdrawal that yields `targetNet`
@@ -53,30 +54,30 @@ function calcSavingsGrossForNet(
   return (lo + hi) / 2;
 }
 
-// ─── Helpers based on current-year (2026) brackets ───────────────────────────
+// ─── Helpers based on current-year brackets ───────────────────────────
 
 export function getStdDeduction(filing: FilingStatus): number {
-  return filing === "mfj" ? STD_DEDUCTION_MFJ_2026 : STD_DEDUCTION_SINGLE_2026;
+  return filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE;
 }
 
-/** Marginal rate on current income using 2026 federal brackets. */
+/** Marginal rate on current income using current-year federal brackets. */
 export function getMarginalRate(
   grossIncome: number,
   filing: FilingStatus,
 ): number {
   return getMarginalRateFromTable(
     grossIncome,
-    getPresetTable("federal_2026", filing),
+    getPresetTable("federal", filing),
   );
 }
 
-/** Effective rate (total tax ÷ gross income) using 2026 federal brackets. */
+/** Effective rate (total tax ÷ gross income) using current-year federal brackets. */
 export function getEffectiveRate(
   grossIncome: number,
   filing: FilingStatus,
 ): number {
   if (grossIncome <= 0) return 0;
-  const table = getPresetTable("federal_2026", filing);
+  const table = getPresetTable("federal", filing);
   return calcTaxFromTable(grossIncome, table) / grossIncome;
 }
 
@@ -235,7 +236,7 @@ export function calcRothVsTraditional(
   // Burndown: simulate annual withdrawals from retirement to life expectancy.
   // Traditional draws from 401k first (ordinary income tax), then from reinvested
   // savings when 401k is depleted. Savings withdrawals are taxed at dynamic LTCG
-  // rates (2026 brackets, stacked on top of ordinary income), and the gross
+  // rates (current-year brackets, stacked on top of ordinary income), and the gross
   // withdrawal is sized to match the same net income as the 401k phase.
   const annualTaxOnWithdrawal =
     estimatedRetirementRate * retirement401kWithdrawal;

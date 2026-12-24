@@ -451,11 +451,14 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
         taxableIncome_annual,
         paySchedule,
         PAY_SCHEDULE_TO_ANNUM[paySchedule],
+        taxClass,
       );
       const marginal = getLocalMarginalRate(
         key,
         taxableIncome_paycheck,
+        taxableIncome_annual,
         paySchedule,
+        taxClass,
       );
       const effective =
         taxableIncome_annual > 0 ? annual / taxableIncome_annual : 0;

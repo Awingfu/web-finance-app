@@ -5,23 +5,24 @@
  */
 
 import {
-  BRACKETS_SINGLE_2026,
-  BRACKETS_MFJ_2026,
-  STD_DEDUCTION_SINGLE_2026,
-  STD_DEDUCTION_MFJ_2026,
+  BRACKETS_SINGLE,
+  BRACKETS_MFJ,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
   calcLtcgTax,
   type FilingStatus,
 } from "./retirement_tax_tables";
+import { TAX_YEAR } from "./constants";
 
 export type { FilingStatus };
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-export const INCOME_LAST_UPDATED = 2026;
+export const INCOME_LAST_UPDATED = TAX_YEAR;
 
-// 2026 standard deduction — re-exported under the names used in the income planner UI
-export const STANDARD_DEDUCTION_SINGLE = STD_DEDUCTION_SINGLE_2026;
-export const STANDARD_DEDUCTION_MFJ = STD_DEDUCTION_MFJ_2026;
+// Standard deduction — re-exported under the names used in the income planner UI
+export const STANDARD_DEDUCTION_SINGLE = STD_DEDUCTION_SINGLE;
+export const STANDARD_DEDUCTION_MFJ = STD_DEDUCTION_MFJ;
 
 // IRS Uniform Lifetime Table (age → distribution period)
 // Source: IRS Publication 590-B, Table III
@@ -143,8 +144,7 @@ function calcOrdinaryTax(
   filingStatus: FilingStatus,
 ): number {
   if (taxableIncome <= 0) return 0;
-  const brackets =
-    filingStatus === "mfj" ? BRACKETS_MFJ_2026 : BRACKETS_SINGLE_2026;
+  const brackets = filingStatus === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE;
   let tax = 0;
   for (const { min, max, rate } of brackets) {
     if (taxableIncome <= min) break;
@@ -168,7 +168,7 @@ function calcAnnualTax(
   filingStatus: FilingStatus,
 ): number {
   const deduction =
-    filingStatus === "mfj" ? STD_DEDUCTION_MFJ_2026 : STD_DEDUCTION_SINGLE_2026;
+    filingStatus === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE;
 
   // SS taxable portion: provisional income = AGI (ex-SS) + SS/2
   // Pension and other ordinary income contribute to provisional income per IRS rules

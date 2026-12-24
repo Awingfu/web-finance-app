@@ -9,6 +9,7 @@ import {
   _IRA_maximum_contribution_individual_over50 as IRA_CATCHUP,
   maximum_HSA_contribution as HSA_SINGLE,
   maximum_HSA_contribution_family as HSA_FAMILY,
+  TAX_YEAR,
 } from "../../src/utils/constants";
 import retirementStyles from "../../styles/Retirement.module.scss";
 import shared from "../../styles/shared.module.scss";
@@ -234,10 +235,10 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
     null,
     `Target: ${formatCurrency(efTarget)} (${emergencyFundTargetMonths} months)`,
     hsaEligible
-      ? `2026 limit: ${formatCurrency(hsaLimit)} (${hsaCoverage})`
+      ? `${TAX_YEAR} limit: ${formatCurrency(hsaLimit)} (${hsaCoverage})`
       : null,
-    `2026 limit: ${formatCurrency(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
-    `2026 limit: ${formatCurrency(k401Limit)}${age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatCurrency(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatCurrency(k401Limit)}${age50Plus ? " (50+ catch-up)" : ""}`,
     null,
     null,
   ];

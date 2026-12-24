@@ -33,12 +33,12 @@ import {
   calcTaxFromTable,
   calcLtcgTax,
   getMarginalRateFromTable,
-  BRACKETS_SINGLE_2026,
-  BRACKETS_MFJ_2026,
-  LTCG_BRACKETS_SINGLE_2026,
-  LTCG_BRACKETS_MFJ_2026,
-  STD_DEDUCTION_SINGLE_2026,
-  STD_DEDUCTION_MFJ_2026,
+  BRACKETS_SINGLE,
+  BRACKETS_MFJ,
+  LTCG_BRACKETS_SINGLE,
+  LTCG_BRACKETS_MFJ,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   FilingStatus,
@@ -47,6 +47,7 @@ import type {
 import retirementStyles from "../../styles/Retirement.module.scss";
 import shared from "../../styles/shared.module.scss";
 import styles from "../../styles/TaxRates.module.scss";
+import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Colors ────────────────────────────────────────────────────────────────────
 
@@ -102,12 +103,12 @@ interface IncomeSegment {
 
 function makeTable(filing: FilingStatus): RetirementTaxTable {
   return {
-    id: `federal_2026_${filing}`,
-    name: `2026 Federal`,
-    description: "2026 U.S. federal income tax brackets",
+    id: `federal_${filing}`,
+    name: `${TAX_YEAR} Federal`,
+    description: `${TAX_YEAR} U.S. federal income tax brackets`,
     standardDeduction:
-      filing === "mfj" ? STD_DEDUCTION_MFJ_2026 : STD_DEDUCTION_SINGLE_2026,
-    brackets: filing === "mfj" ? BRACKETS_MFJ_2026 : BRACKETS_SINGLE_2026,
+      filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE,
+    brackets: filing === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE,
   };
 }
 
@@ -177,7 +178,7 @@ function buildIncomeSegments(
   const taxableLtcg = computeTaxableLtcg(ordinaryIncome, gains, stdDed);
   if (taxableLtcg > 0) {
     const ltcgBrackets =
-      filing === "mfj" ? LTCG_BRACKETS_MFJ_2026 : LTCG_BRACKETS_SINGLE_2026;
+      filing === "mfj" ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE;
     let remaining = taxableLtcg;
     for (const [min, max, rate] of ltcgBrackets) {
       if (taxableOrdinary >= max) continue;
@@ -216,7 +217,7 @@ function buildRateCurve(
 }[] {
   const stdDed = table.standardDeduction;
   const ltcgBrackets =
-    filing === "mfj" ? LTCG_BRACKETS_MFJ_2026 : LTCG_BRACKETS_SINGLE_2026;
+    filing === "mfj" ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE;
 
   // Collect key boundary points: ordinary bracket transitions + LTCG stack boundaries
   const keyPoints = new Set<number>([0, stdDed]);
@@ -343,13 +344,9 @@ export default function CapitalGains() {
   );
 
   const ltcgThreshold =
-    filing === "mfj"
-      ? LTCG_BRACKETS_MFJ_2026[0][1]
-      : LTCG_BRACKETS_SINGLE_2026[0][1];
+    filing === "mfj" ? LTCG_BRACKETS_MFJ[0][1] : LTCG_BRACKETS_SINGLE[0][1];
   const ltcg20Threshold =
-    filing === "mfj"
-      ? LTCG_BRACKETS_MFJ_2026[1][1]
-      : LTCG_BRACKETS_SINGLE_2026[1][1];
+    filing === "mfj" ? LTCG_BRACKETS_MFJ[1][1] : LTCG_BRACKETS_SINGLE[1][1];
 
   function ltcgEffectiveColor(rate: number): string {
     if (rate === 0) return LTCG_COLOR_0;
@@ -388,7 +385,7 @@ export default function CapitalGains() {
 
           <Form.Label>Ordinary Income (wages, salary, etc.)</Form.Label>
           <TooltipOnHover
-            text="Wages, salary, 1099 income, short-term capital gains, and other ordinary income before any deductions. Uses 2026 U.S. federal brackets."
+            text={`Wages, salary, 1099 income, short-term capital gains, and other ordinary income before any deductions. Uses ${TAX_YEAR} U.S. federal brackets.`}
             nest={
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
@@ -426,7 +423,7 @@ export default function CapitalGains() {
             }
           />
 
-          <p className={shared.sectionLabel}>2026 Tax Snapshot</p>
+          <p className={shared.sectionLabel}>{TAX_YEAR} Tax Snapshot</p>
 
           <div className={styles.taxSnapshot}>
             <div className={styles.snapshotRow}>
@@ -830,7 +827,7 @@ export default function CapitalGains() {
               If your total taxable income (ordinary + gains) stays below{" "}
               <strong>
                 {formatCurrency(ltcgThreshold)} (
-                {filing === "mfj" ? "MFJ" : "single"}, 2026)
+                {filing === "mfj" ? "MFJ" : "single"}, {TAX_YEAR})
               </strong>
               , your long-term gains and qualified dividends are taxed at{" "}
               <strong style={{ color: LTCG_COLOR_0 }}>0%</strong>.
