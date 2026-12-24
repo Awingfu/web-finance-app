@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "bootstrap": "^5.3.8",
-    "next": "^15.0.0",
+    "next": "^15.5.31",
     "react": "^19.0.0",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.0.0",
@@ -15,7 +15,7 @@
     "@types/node": "22.19.11",
     "@types/react": "19.2.14",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.0.0",
+    "eslint-config-next": "^15.5.31",
     "lint-staged": "^16.0.0",
     "pre-commit": "^1.0.10",
     "prettier": "^3.0.0",
@@ -27,6 +27,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "pre-commit": "eslint . && lint-staged"
   },
