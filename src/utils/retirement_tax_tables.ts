@@ -55,6 +55,19 @@ export const BRACKETS_MFJ: TaxBracket[] = [
 export const STD_DEDUCTION_SINGLE = 16600;
 export const STD_DEDUCTION_MFJ = 33200;
 
+// Extra standard deduction for each person 65 or older
+export const STD_DEDUCTION_65_EXTRA_SINGLE = 2100;
+export const STD_DEDUCTION_65_EXTRA_MFJ = 1700; // per spouse
+
+// Temporary senior deduction for each person 65 or older, 2025 through 2028.
+// Not indexed for inflation. Each person's amount shrinks by 6% of income above the threshold.
+// Source: https://www.irs.gov/newsroom/check-your-eligibility-for-the-new-enhanced-deduction-for-seniors
+export const SENIOR_DEDUCTION = 6000;
+export const SENIOR_DEDUCTION_LAST_YEAR = 2028;
+export const SENIOR_DEDUCTION_PHASE_OUT_RATE = 0.06;
+export const SENIOR_DEDUCTION_PHASE_OUT_START_SINGLE = 75000;
+export const SENIOR_DEDUCTION_PHASE_OUT_START_MFJ = 150000;
+
 // ─── Preset factory ───────────────────────────────────────────────────────────
 
 /** Returns a preset RetirementTaxTable for the given scenario and filing status. */

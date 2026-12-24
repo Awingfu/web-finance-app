@@ -51,6 +51,7 @@ import type {
 import retirementStyles from "../../styles/Retirement.module.scss";
 import styles from "../../styles/RothConversionLadder.module.scss";
 import shared from "../../styles/shared.module.scss";
+import { getRmdStartAge } from "../../src/utils/retirement_income_utils";
 import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -849,7 +850,8 @@ export default function RothConversionLadder() {
                 {formatCurrency(tradBalAtConversionEnd)} remains in the
                 Traditional account after the last conversion at age{" "}
                 {inputs.conversionEndAge}. This balance will continue to grow
-                and will be subject to RMDs at 73. Consider increasing your
+                and will be subject to RMDs at{" "}
+                {getRmdStartAge(inputs.currentAge)}. Consider increasing your
                 annual conversion amount or extending the conversion window to
                 convert more.
               </>

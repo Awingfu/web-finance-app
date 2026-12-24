@@ -7,6 +7,9 @@ import {
   _401k_maximum_contribution_individual,
   _401k_catchup,
   _401k_maximum_contribution_individual_over50,
+  _401k_catchup_60_to_63,
+  _401k_maximum_contribution_individual_60_to_63,
+  _401k_roth_catchup_wage_threshold,
   _401k_maximum_contribution_total,
   _IRA_maximum_contribution_individual,
   _IRA_catchup,
@@ -209,7 +212,18 @@ const FAQ_SECTIONS: FaqSection[] = [
                 {formatCurrency(_401k_maximum_contribution_individual_over50)}{" "}
                 (an extra {formatCurrency(_401k_catchup)})
               </li>
+              <li>
+                Turning 60, 61, 62, or 63 this year:{" "}
+                {formatCurrency(_401k_maximum_contribution_individual_60_to_63)}{" "}
+                (an extra {formatCurrency(_401k_catchup_60_to_63)})
+              </li>
             </ul>
+            <p>
+              If you earned more than{" "}
+              {formatDollars(_401k_roth_catchup_wage_threshold)} from the same
+              employer last year, your catch-up contributions must go into the
+              Roth 401k.
+            </p>
             <p>
               <strong>Annual additions limit</strong> — the cap on <em>all</em>{" "}
               contributions to a 401k including your elective deferrals,
@@ -224,6 +238,12 @@ const FAQ_SECTIONS: FaqSection[] = [
                 50 or older (catch-up):{" "}
                 {formatCurrency(
                   _401k_maximum_contribution_total + _401k_catchup,
+                )}
+              </li>
+              <li>
+                Turning 60, 61, 62, or 63 this year:{" "}
+                {formatCurrency(
+                  _401k_maximum_contribution_total + _401k_catchup_60_to_63,
                 )}
               </li>
             </ul>
@@ -462,8 +482,9 @@ const FAQ_SECTIONS: FaqSection[] = [
             <p>
               The IRS requires you to start withdrawing from tax-deferred
               accounts (traditional 401k, traditional IRA, 403b, etc.) starting
-              at <strong>age 73</strong> (per the SECURE 2.0 Act). These
-              mandatory withdrawals are called{" "}
+              at <strong>age 73</strong>, or <strong>age 75</strong> if you were
+              born in 1960 or later (per the SECURE 2.0 Act). These mandatory
+              withdrawals are called{" "}
               <strong>Required Minimum Distributions (RMDs)</strong>.
             </p>
             <p>
@@ -494,9 +515,9 @@ const FAQ_SECTIONS: FaqSection[] = [
                 preserve.
               </li>
               <li>
-                If you&apos;re still working at 73, you may be able to delay
-                RMDs from your current employer&apos;s 401k (but not from IRAs
-                or old 401ks).
+                If you&apos;re still working at that age, you may be able to
+                delay RMDs from your current employer&apos;s 401k (but not from
+                IRAs or old 401ks).
               </li>
               <li>
                 Large RMDs can push you into a higher tax bracket, increase the
@@ -730,7 +751,7 @@ const FAQ_SECTIONS: FaqSection[] = [
               </li>
               <li>
                 <strong>Tax bracket optimization:</strong> Rather than waiting
-                and taking large, heavily-taxed RMDs at 73+, you convert
+                and taking large, heavily-taxed RMDs from 73 or 75, you convert
                 gradually during low-income years — filling up a lower bracket
                 (e.g., 12% or 22%) instead of paying 24–32% later.
               </li>
@@ -835,10 +856,10 @@ const FAQ_SECTIONS: FaqSection[] = [
                 offer an opportunity to convert at reduced rates.
               </li>
               <li>
-                <strong>Before RMDs begin at 73:</strong> Pre-RMD retirement
-                years are often the last chance to do large conversions at
-                predictable rates before mandatory withdrawals force income
-                higher.
+                <strong>Before RMDs begin at 73 or 75:</strong> Pre-RMD
+                retirement years are often the last chance to do large
+                conversions at predictable rates before mandatory withdrawals
+                force income higher.
               </li>
             </ul>
             <p>
