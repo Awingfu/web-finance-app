@@ -44,6 +44,7 @@ $dropdown-link-active-bg: $primary;
   --panel-bg: #e6f3ec;
   --panel-text: #3f5a4e;
   --panel-border: #bfd8cb;
+  --table-shadow: rgb(0 40 25 / 0.18);
 
   // Charts. Pages use these through src/utils/chartColors.ts
   --chart-green: #0f8a66;
@@ -63,6 +64,7 @@ $dropdown-link-active-bg: $primary;
   --panel-bg: #16241e;
   --panel-text: #b9cbc2;
   --panel-border: #30463c;
+  --table-shadow: rgb(0 0 0 / 0.55);
 
   --chart-green: #1f9e78;
   --chart-blue: #4a86dc;

@@ -9,6 +9,7 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
+  DataTable,
   Footer,
   Header,
   LazyChart,
@@ -1017,52 +1018,50 @@ export default function RothConversionLadder() {
           </div>
 
           {showTable && (
-            <div style={{ overflowX: "auto" }}>
-              <Table size="sm" hover>
-                <thead>
-                  <tr>
-                    <th>Age</th>
-                    <th>Trad bal</th>
-                    <th>Roth bal</th>
-                    <th>Conversion</th>
-                    <th>Tax paid</th>
-                    <th>Rate</th>
-                    <th>Newly seasoned</th>
-                    <th>Total seasoned</th>
-                    <th>Cum. tax</th>
+            <DataTable label="Each year">
+              <thead>
+                <tr>
+                  <th>Age</th>
+                  <th>Traditional</th>
+                  <th>Roth</th>
+                  <th>Conversion</th>
+                  <th>Tax paid</th>
+                  <th>Rate</th>
+                  <th>Newly seasoned</th>
+                  <th>Total seasoned</th>
+                  <th>Tax so far</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.rows.map((row) => (
+                  <tr key={row.age}>
+                    <td>{row.age}</td>
+                    <td>{formatDollars(row.traditionalBalance)}</td>
+                    <td>{formatDollars(row.rothBalance)}</td>
+                    <td>
+                      {row.conversionAmount > 0
+                        ? formatDollars(row.conversionAmount)
+                        : "—"}
+                    </td>
+                    <td>
+                      {row.taxPaid > 0 ? formatDollars(row.taxPaid) : "—"}
+                    </td>
+                    <td>
+                      {row.effectiveTaxRate > 0
+                        ? formatPercent(row.effectiveTaxRate)
+                        : "—"}
+                    </td>
+                    <td>
+                      {row.newlySeasonedAmount > 0
+                        ? formatDollars(row.newlySeasonedAmount)
+                        : "—"}
+                    </td>
+                    <td>{formatDollars(row.totalSeasonedToDate)}</td>
+                    <td>{formatDollars(row.cumulativeTaxPaid)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {result.rows.map((row) => (
-                    <tr key={row.age}>
-                      <td>{row.age}</td>
-                      <td>{formatDollars(row.traditionalBalance)}</td>
-                      <td>{formatDollars(row.rothBalance)}</td>
-                      <td>
-                        {row.conversionAmount > 0
-                          ? formatDollars(row.conversionAmount)
-                          : "—"}
-                      </td>
-                      <td>
-                        {row.taxPaid > 0 ? formatDollars(row.taxPaid) : "—"}
-                      </td>
-                      <td>
-                        {row.effectiveTaxRate > 0
-                          ? formatPercent(row.effectiveTaxRate)
-                          : "—"}
-                      </td>
-                      <td>
-                        {row.newlySeasonedAmount > 0
-                          ? formatDollars(row.newlySeasonedAmount)
-                          : "—"}
-                      </td>
-                      <td>{formatDollars(row.totalSeasonedToDate)}</td>
-                      <td>{formatDollars(row.cumulativeTaxPaid)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+                ))}
+              </tbody>
+            </DataTable>
           )}
         </div>
       </div>

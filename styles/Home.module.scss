@@ -12,7 +12,7 @@
 
 .heroInner,
 .sections {
-  max-width: 1200px;
+  max-width: $page;
   margin: 0 auto;
   padding: 3.5rem 1.5rem;
 
@@ -39,6 +39,7 @@
     font-size: clamp(2.375rem, 1.7rem + 2.9vw, 3.375rem);
     line-height: 1.05;
     letter-spacing: -0.025em;
+    text-wrap: balance;
   }
 
   p {

@@ -1,13 +1,7 @@
 import { useState, useMemo, FormEvent, Fragment, JSX } from "react";
+import { Alert, Button, Form, FormGroup, InputGroup } from "react-bootstrap";
 import {
-  Alert,
-  Button,
-  Form,
-  FormGroup,
-  InputGroup,
-  Table,
-} from "react-bootstrap";
-import {
+  DataTable,
   Footer,
   Header,
   PhoneCollapse,
@@ -706,7 +700,7 @@ function RetirementSavings() {
           ))}
 
           <PhoneCollapse label="See every paycheck">
-            <Table hover responsive size="sm">
+            <DataTable label="Every paycheck">
               <thead>
                 <tr>
                   <th>Paycheck</th>
@@ -801,7 +795,7 @@ function RetirementSavings() {
                   </td>
                 </tr>
               </tfoot>
-            </Table>
+            </DataTable>
             <div className={shared.actions}>
               <Button onClick={download401kCSV}>Download CSV</Button>
             </div>
