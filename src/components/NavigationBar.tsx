@@ -1,17 +1,12 @@
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import {
-  Button,
-  Container,
-  Nav,
-  NavDropdown,
-  Navbar,
-  Offcanvas,
-} from "react-bootstrap";
+import { NavDropdown, Offcanvas } from "react-bootstrap";
 import { prefix } from "../utils";
 import { useTheme } from "../utils/ThemeContext";
+import styles from "../../styles/Layout.module.scss";
 
 type NavLink = { href: string; label: string };
 type NavGroup = { group: string; links: NavLink[] };
@@ -67,192 +62,141 @@ const NAV_ENTRIES: NavEntry[] = [
   { href: "/faq", label: "FAQ" },
 ];
 
-const PAGE_NAMES: Record<string, string> = {
-  "/": "Home",
-  "/paycheck": "Paycheck",
-  "/learn/why-invest": "Why Invest?",
-  "/learn/why-retirement-account": "Why Retirement Account?",
-  "/learn/three-fund-portfolio": "3-Fund Portfolio",
-  "/learn/tax-rates": "How Federal Tax Works",
-  "/learn/capital-gains": "Capital Gains & Qualified Dividends",
-  "/learn/money-flow": "Where to Put My Money",
-  "/learn/dca-vs-lump-sum": "DCA vs Lump Sum",
-  "/retirement/savings-optimizer": "401k Optimizer",
-  "/retirement/maximize": "401k Maximize",
-  "/retirement/income": "Retirement Income",
-  "/retirement/roth-vs-traditional": "Roth vs Traditional",
-  "/retirement/roth-conversion-ladder": "Roth Conversion Ladder",
-  "/retirement/fire": "FIRE Calculator",
-  "/faq": "FAQ",
-};
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg
+    aria-hidden="true"
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {children}
+  </svg>
+);
 
-/**
- * Navbar items are for CSS, we have to wrap in next/link in order for single page behavior
- * @returns NavigationBar JSX
- */
 const NavigationBar = () => {
-  const [isMobile, setIsMobile] = useState(false);
   const [showDrawer, setShowDrawer] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const iconPath = prefix + "/favicon.ico";
-  const router = useRouter();
-  const currentPageName = PAGE_NAMES[router.pathname] ?? "Finance App";
+  const { pathname } = useRouter();
+  const closeDrawer = () => setShowDrawer(false);
 
-  // useLayoutEffect over useEffect as useEffect shows artifacts of lower resolution options briefly during routing
-  useLayoutEffect(() => {
-    function handleResize() {
-      setIsMobile(window.innerWidth < 1080);
-    }
-
-    handleResize();
-
-    window.addEventListener("resize", handleResize);
-
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  const menuLink = ({ href, label }: NavLink) => (
+    <Link
+      key={href}
+      href={href}
+      className={`${styles.menuLink} ${pathname === href ? styles.menuLinkActive : ""}`}
+      aria-current={pathname === href ? "page" : undefined}
+      onClick={closeDrawer}
+    >
+      {label}
+    </Link>
+  );
 
   return (
-    <Navbar bg="primary" variant="dark">
-      <Container>
-        <Link href="/" passHref>
-          <Navbar.Brand>
-            <Image
-              src={iconPath}
-              alt="Finance App Icon"
-              width={30}
-              height={30}
-            />
-            {!isMobile && <span className="ms-2">Finance App</span>}
-          </Navbar.Brand>
+    <header className={styles.header}>
+      <div className={styles.inner}>
+        <Link href="/" className={styles.brand}>
+          <Image src={`${prefix}/favicon.ico`} alt="" width={34} height={34} />
+          Finance App
         </Link>
 
-        {isMobile ? (
-          <>
-            <span
-              className="text-white flex-grow-1 text-center"
-              style={{ fontSize: "1rem", fontWeight: 500 }}
-            >
-              {currentPageName}
-            </span>
-            <Button
-              variant="link"
-              onClick={() => setShowDrawer(true)}
-              className="text-white p-0 ms-2 text-decoration-none"
-              aria-label="Open menu"
-              style={{ fontSize: "1.5rem", lineHeight: 1 }}
-            >
-              ☰
-            </Button>
-          </>
-        ) : (
-          <>
-            <Nav className="me-auto">
-              {NAV_ENTRIES.map((entry) =>
-                isGroup(entry) ? (
-                  <NavDropdown
-                    key={entry.group}
-                    title={entry.group}
-                    id={`nav-dropdown-${entry.group.toLowerCase()}`}
-                    active={entry.links.some((l) => router.pathname === l.href)}
-                    data-bs-theme={theme}
+        {/* Wide screens: links in the bar */}
+        <nav aria-label="Main" className={styles.links}>
+          {NAV_ENTRIES.map((entry) =>
+            isGroup(entry) ? (
+              <NavDropdown
+                key={entry.group}
+                as="div"
+                title={entry.group}
+                id={`nav-dropdown-${entry.group.toLowerCase()}`}
+                active={entry.links.some((l) => pathname === l.href)}
+              >
+                {entry.links.map(({ href, label }) => (
+                  <NavDropdown.Item
+                    key={href}
+                    as={Link}
+                    href={href}
+                    active={pathname === href}
                   >
-                    {entry.links.map(({ href, label }) => (
-                      <NavDropdown.Item
-                        key={href}
-                        as={Link}
-                        href={href}
-                        active={router.pathname === href}
-                      >
-                        {label}
-                      </NavDropdown.Item>
-                    ))}
-                  </NavDropdown>
-                ) : (
-                  <Link
-                    key={entry.href}
-                    href={entry.href}
-                    className={`nav-link${router.pathname === entry.href ? " active" : ""}`}
-                    passHref
-                  >
-                    {entry.label}
-                  </Link>
-                ),
-              )}
-            </Nav>
-            <Button
-              variant="link"
-              onClick={toggleTheme}
-              className="text-white p-0 ms-2 text-decoration-none"
-              aria-label="Toggle theme"
-              style={{ fontSize: "1.25rem", lineHeight: 1 }}
-            >
-              {theme === "dark" ? "☀" : "☾"}
-            </Button>
-          </>
-        )}
-      </Container>
+                    {label}
+                  </NavDropdown.Item>
+                ))}
+              </NavDropdown>
+            ) : (
+              <Link
+                key={entry.href}
+                href={entry.href}
+                className={`${styles.link} ${pathname === entry.href ? styles.active : ""}`}
+                aria-current={pathname === entry.href ? "page" : undefined}
+              >
+                {entry.label}
+              </Link>
+            ),
+          )}
+        </nav>
 
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            <Icon>
+              {theme === "dark" ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5" />
+                </>
+              ) : (
+                <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+              )}
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.menuButton}`}
+            onClick={() => setShowDrawer(true)}
+            aria-label="Open menu"
+          >
+            <Icon>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </Icon>
+          </button>
+        </div>
+      </div>
+
+      {/* Phones: the same links in a side menu */}
       <Offcanvas
         show={showDrawer}
-        onHide={() => setShowDrawer(false)}
+        onHide={closeDrawer}
         placement="end"
-        data-bs-theme={theme}
-        style={{ width: "75%" }}
+        aria-label="Menu"
+        style={{ width: "min(80%, 340px)" }}
       >
         <Offcanvas.Header closeButton>
           <Offcanvas.Title>Menu</Offcanvas.Title>
         </Offcanvas.Header>
-        <Offcanvas.Body>
-          <Nav className="flex-column mb-3">
+        <Offcanvas.Body className="pt-0">
+          <nav aria-label="Main">
             {NAV_ENTRIES.map((entry) =>
               isGroup(entry) ? (
                 <div key={entry.group}>
-                  <p
-                    className="text-muted small text-uppercase mb-1 mt-2"
-                    style={{ letterSpacing: "0.06em", fontWeight: 600 }}
-                  >
-                    {entry.group}
-                  </p>
-                  {entry.links.map(({ href, label }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className="nav-link text-body ps-4"
-                      passHref
-                      onClick={() => setShowDrawer(false)}
-                    >
-                      {label}
-                    </Link>
-                  ))}
+                  <p className={styles.menuGroup}>{entry.group}</p>
+                  {entry.links.map(menuLink)}
                 </div>
               ) : (
-                <Link
-                  key={entry.href}
-                  href={entry.href}
-                  className="nav-link text-body"
-                  passHref
-                  onClick={() => setShowDrawer(false)}
-                >
-                  {entry.label}
-                </Link>
+                menuLink(entry)
               ),
             )}
-          </Nav>
-          <hr />
-          <Button
-            variant={theme === "dark" ? "outline-light" : "outline-dark"}
-            onClick={() => {
-              toggleTheme();
-              setShowDrawer(false);
-            }}
-            className="w-100"
-            style={{ borderColor: theme === "dark" ? "white" : "black" }}
-          >
-            {theme === "dark" ? "☀ Light Mode" : "☾ Dark Mode"}
-          </Button>
+          </nav>
         </Offcanvas.Body>
       </Offcanvas>
-    </Navbar>
+    </header>
   );
 };
 
