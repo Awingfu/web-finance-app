@@ -17,6 +17,7 @@ import {
   SENIOR_DEDUCTION_PHASE_OUT_START_SINGLE,
   SENIOR_DEDUCTION_PHASE_OUT_START_MFJ,
   calcLtcgTax,
+  computeTaxableLtcg,
   type FilingStatus,
 } from "./retirement_tax_tables";
 import { TAX_YEAR } from "./constants";
@@ -256,7 +257,11 @@ function calcAnnualTax(
   const ordinaryIncome = Math.max(0, grossOrdinary - deduction);
 
   const ordinaryTax = calcOrdinaryTax(ordinaryIncome, filingStatus);
-  const ltcgTax = calcLtcgTax(brokerageGains, ordinaryIncome, filingStatus);
+  const ltcgTax = calcLtcgTax(
+    computeTaxableLtcg(grossOrdinary, brokerageGains, deduction),
+    ordinaryIncome,
+    filingStatus,
+  );
 
   return ordinaryTax + ltcgTax;
 }

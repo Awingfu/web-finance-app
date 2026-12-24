@@ -150,8 +150,22 @@ export const LTCG_BRACKETS_MFJ: [number, number, number][] = [
 ];
 
 /**
+ * Gains left to tax after deductions. Ordinary income uses the deduction first;
+ * any leftover shelters gains.
+ */
+export function computeTaxableLtcg(
+  ordinaryIncome: number,
+  gains: number,
+  deduction: number,
+): number {
+  const deductionRemaining = Math.max(0, deduction - ordinaryIncome);
+  return Math.max(0, gains - deductionRemaining);
+}
+
+/**
  * LTCG tax on `gains` stacked on top of `taxableOrdinary` (post-deduction)
- * ordinary income. Both parameters are taxable-income values (post standard deduction).
+ * ordinary income. Both parameters are taxable-income values (post standard deduction);
+ * use computeTaxableLtcg to get taxable gains.
  */
 export function calcLtcgTax(
   gains: number,

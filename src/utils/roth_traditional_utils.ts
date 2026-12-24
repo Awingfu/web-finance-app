@@ -23,6 +23,7 @@ export type { RetirementTaxTable } from "./retirement_tax_tables";
 import {
   calcTaxFromTable,
   calcLtcgTax,
+  computeTaxableLtcg,
   getMarginalRateFromTable,
   getEffectiveIncrementalRate,
   getPresetTable,
@@ -33,13 +34,28 @@ import { TAX_YEAR } from "./constants";
 
 export const ROTH_TRAD_LAST_UPDATED = TAX_YEAR;
 
+/** LTCG tax on a savings withdrawal, after any deduction ordinary income didn't use. */
+function calcSavingsTax(
+  withdrawal: number,
+  ordinaryIncome: number,
+  deduction: number,
+  filing: FilingStatus,
+): number {
+  return calcLtcgTax(
+    computeTaxableLtcg(ordinaryIncome, withdrawal, deduction),
+    Math.max(0, ordinaryIncome - deduction),
+    filing,
+  );
+}
+
 /**
  * Binary-search for the gross savings withdrawal that yields `targetNet`
- * after LTCG tax stacked on top of `taxableOrdinary`.
+ * after LTCG tax stacked on top of `ordinaryIncome` (before the deduction).
  */
 function calcSavingsGrossForNet(
   targetNet: number,
-  taxableOrdinary: number,
+  ordinaryIncome: number,
+  deduction: number,
   filing: FilingStatus,
 ): number {
   if (targetNet <= 0) return 0;
@@ -47,7 +63,7 @@ function calcSavingsGrossForNet(
   let hi = targetNet / 0.8 + 1; // worst-case 20% LTCG → upper bound
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
-    const net = mid - calcLtcgTax(mid, taxableOrdinary, filing);
+    const net = mid - calcSavingsTax(mid, ordinaryIncome, deduction, filing);
     if (net < targetNet) lo = mid;
     else hi = mid;
   }
@@ -283,26 +299,23 @@ export function calcRothVsTraditional(
     const netFrom401k = actualTradWithdrawal - actualTradTax;
     const netNeededFromSavings = Math.max(0, annualTradNetIncome - netFrom401k);
 
-    // Taxable ordinary income this year (for LTCG bracket stacking).
-    const taxableOrdinary = Math.max(
-      0,
-      retirementOtherIncome +
-        actualTradWithdrawal -
-        retirementTaxTable.standardDeduction,
-    );
+    // Ordinary income this year (for LTCG bracket stacking).
+    const ordinaryIncome = retirementOtherIncome + actualTradWithdrawal;
 
     // Gross up savings withdrawal so after-LTCG net matches the 401k-phase net.
     const savingsGrossTarget = calcSavingsGrossForNet(
       netNeededFromSavings,
-      taxableOrdinary,
+      ordinaryIncome,
+      retirementTaxTable.standardDeduction,
       filingStatus,
     );
     const savingsWithdrawal = Math.min(bSavings, savingsGrossTarget);
 
     // Dynamic LTCG tax on the actual (possibly capped) savings withdrawal.
-    const savingsTax = calcLtcgTax(
+    const savingsTax = calcSavingsTax(
       savingsWithdrawal,
-      taxableOrdinary,
+      ordinaryIncome,
+      retirementTaxTable.standardDeduction,
       filingStatus,
     );
 
