@@ -30,6 +30,7 @@ import {
 } from "../../src/utils";
 import {
   calcDcaVsLumpSum,
+  scenarioAnnualRange,
   type DcaInputs,
   type MarketScenario,
 } from "../../src/utils/dca_vs_lumpsum_utils";
@@ -51,7 +52,7 @@ const formatChartDollar = (v: number) =>
       : `$${v.toFixed(0)}`;
 
 const formatMonth = (m: number) =>
-  m >= 24 ? `${Math.round(m / 12)}yr` : `${m}mo`;
+  m >= 24 ? `${parseFloat((m / 12).toFixed(1))}yr` : `${m}mo`;
 
 type ChartView = "growth" | "breakdown" | "pricepath";
 
@@ -73,13 +74,13 @@ const SCENARIOS: {
     value: "bear",
     label: "Bear then Bull",
     icon: "📉",
-    hint: "Market dips early then recovers (V-shape) — DCA buys cheap shares during the dip",
+    hint: "Market falls at first, then recovers — DCA buys cheaper shares on the way down",
   },
   {
     value: "volatile",
     label: "Volatile",
-    icon: "〰",
-    hint: "Alternating up/down months — DCA naturally buys more when prices are low",
+    icon: "🎢",
+    hint: "Alternating up/down months — DCA buys more shares in the low months, but waiting in cash still costs growth",
   },
   {
     value: "flat",
@@ -97,7 +98,7 @@ const DEFAULT_INPUTS: DcaInputs = {
   dcaMonths: 12,
   marketReturnRate: 0.1,
   savingsAccountRate: 0.045,
-  scenario: "bear",
+  scenario: "flat",
   scenarioIntensity: 0.6,
 };
 
@@ -119,25 +120,17 @@ function scenarioDescription(
   if (scenario === "flat")
     return "Consistent average return every month — path doesn't affect either strategy.";
 
-  const mb = Math.pow(1 + marketReturnRate, 1 / 12) - 1;
-  const I = intensity;
+  const range = scenarioAnnualRange(scenario, intensity, marketReturnRate);
+  const low = formatPercent(range.low);
+  const high = formatPercent(range.high);
 
   switch (scenario) {
-    case "bull": {
-      const startPct = Math.max(0, (1 - I) * 100).toFixed(0);
-      const endPct = ((1 + I) * 100).toFixed(0);
-      return `Market starts slow (${startPct}% of avg return) and accelerates to ${endPct}% of avg return by the end. Lump sum gets the upside from being fully invested; DCA's uninvested cash earns HYSA interest during the slow start.`;
-    }
-    case "bear": {
-      const troughAnnual = Math.pow(1 + mb * (1 - 4 * I), 12) - 1;
-      const peakAnnual = Math.pow(1 + mb * (1 + 4 * I), 12) - 1;
-      return `Market falls to ≈${formatPercent(troughAnnual)}/yr at the trough then recovers to ≈${formatPercent(peakAnnual)}/yr at the peak. DCA buys discounted shares during the dip, lowering its average cost.`;
-    }
-    case "volatile": {
-      const lowAnnual = Math.pow(1 + mb * (1 - 3 * I), 12) - 1;
-      const highAnnual = Math.pow(1 + mb * (1 + 3 * I), 12) - 1;
-      return `Returns alternate between ≈${formatPercent(lowAnnual)}/yr and ≈${formatPercent(highAnnual)}/yr each month. DCA's equal installments buy more shares on down months and fewer on up months.`;
-    }
+    case "bull":
+      return `Market starts slow (≈${low}/yr) and speeds up to ≈${high}/yr by the end. Waiting in cash costs less during a slow start.`;
+    case "bear":
+      return `The market starts at a pace of about ${low} a year and ends at about ${high}. When it falls first, DCA buys on the way down and lowers its average cost.`;
+    case "volatile":
+      return `Months alternate between a pace of ≈${high}/yr and ≈${low}/yr. DCA buys more shares in the low months, but the market still rises overall while its cash waits.`;
     default:
       return "";
   }
@@ -162,6 +155,7 @@ export default function DcaVsLumpSum() {
 
   const horizonMonths = inputs.investmentHorizonYears * 12;
   const dcaWins = result.dcaWins;
+  const maxDcaMonths = Math.min(horizonMonths, 60);
   const winner = dcaWins ? "DCA" : "Lump Sum";
   const winnerColor = dcaWins ? DCA_COLOR : LUMP_COLOR;
 
@@ -186,11 +180,12 @@ export default function DcaVsLumpSum() {
   // Price path data (normalised to 100 at month 0)
   const pricePath = useMemo(() => {
     let price = 100;
-    return result.monthlyReturns.slice(0, horizonMonths).map((r, i) => {
+    const path = result.monthlyReturns.map((r, i) => {
       price = price * (1 + r);
       return { month: i + 1, price };
     });
-  }, [result.monthlyReturns, horizonMonths]);
+    return [{ month: 0, price: 100 }, ...path];
+  }, [result.monthlyReturns]);
 
   const barData = [
     { name: "DCA", value: result.finalDcaTotal, fill: DCA_COLOR },
@@ -248,12 +243,14 @@ export default function DcaVsLumpSum() {
                   type="number"
                   onWheel={(e) => e.currentTarget.blur()}
                   value={formatStateValue(inputs.investmentHorizonYears)}
-                  onChange={(e) =>
-                    setField(
-                      "investmentHorizonYears",
-                      clamp(parseFloat(e.target.value), 1, 40),
-                    )
-                  }
+                  onChange={(e) => {
+                    const years = clamp(parseInt(e.target.value), 1, 40);
+                    setInputs((prev) => ({
+                      ...prev,
+                      investmentHorizonYears: years,
+                      dcaMonths: Math.min(prev.dcaMonths, years * 12),
+                    }));
+                  }}
                 />
                 <InputGroup.Text>years</InputGroup.Text>
               </InputGroup>
@@ -276,23 +273,22 @@ export default function DcaVsLumpSum() {
             </div>
             <Form.Range
               min={1}
-              max={Math.min(inputs.investmentHorizonYears * 12, 60)}
+              max={maxDcaMonths}
               value={inputs.dcaMonths}
               onChange={(e) => setField("dcaMonths", parseInt(e.target.value))}
             />
             <div className="d-flex justify-content-between">
               <small className="text-muted">1 mo (= lump sum)</small>
-              <small className="text-muted">
-                {Math.min(inputs.investmentHorizonYears * 12, 60)} mo
-              </small>
+              <small className="text-muted">{maxDcaMonths} mo</small>
             </div>
           </div>
 
           <p className={shared.rateHint}>
             Monthly installment:{" "}
             <strong>{formatCurrency(result.monthlyInstallment)}</strong> — cash
-            not yet invested earns {formatPercent(inputs.savingsAccountRate)} in
-            a HYSA
+            not yet invested earns{" "}
+            {parseFloat((inputs.savingsAccountRate * 100).toFixed(2))}% in a
+            HYSA
           </p>
 
           {/* ── Return Assumptions ── */}
@@ -302,7 +298,7 @@ export default function DcaVsLumpSum() {
             <div className={shared.col}>
               <Form.Label>Market Return</Form.Label>
               <TooltipOnHover
-                text="Expected average annual return for the invested portfolio (e.g. a broad index fund). The S&P 500 has averaged ~10% annually over the long run."
+                text="Expected average annual return for the invested portfolio (e.g. a broad index fund). The S&P 500 has averaged ~10% annually over the long run. Scenarios swing around this rate."
                 nest={
                   <InputGroup className="mb-3 w-100">
                     <Form.Control
@@ -424,16 +420,20 @@ export default function DcaVsLumpSum() {
             className="mb-2"
             style={{ borderLeft: `4px solid ${winnerColor}` }}
           >
-            <strong style={{ color: winnerColor }}>{winner} wins</strong> in
-            this scenario —{" "}
-            {dcaWins ? (
+            <strong style={{ color: winnerColor }}>
+              {result.isTie ? "It's a tie" : `${winner} wins`}
+            </strong>{" "}
+            in this scenario —{" "}
+            {result.isTie ? (
+              <>both strategies end up with the same amount.</>
+            ) : dcaWins ? (
               <>
                 DCA ends up{" "}
-                <strong>
-                  {formatCurrency(Math.abs(result.dcaVsLumpSumDiff))}
-                </strong>{" "}
-                ahead. Lower average buy price and HYSA interest on idle cash
-                outweigh missing time in market.
+                <strong>{formatCurrency(result.dcaVsLumpSumDiff)}</strong>{" "}
+                ahead.{" "}
+                {result.avgCostAdvantage > 0
+                  ? "Buying at a lower average price, plus interest on waiting cash, more than made up for the time out of the market."
+                  : "Interest on waiting cash beat the market while DCA was still buying in."}
               </>
             ) : (
               <>
@@ -441,20 +441,25 @@ export default function DcaVsLumpSum() {
                 <strong>
                   {formatCurrency(Math.abs(result.dcaVsLumpSumDiff))}
                 </strong>{" "}
-                ahead. Full compounding from day one beats the benefit of
-                spreading purchases.
+                ahead. Being fully invested from day one earned more than
+                waiting in cash.
               </>
             )}
           </Alert>
 
-          {/* Why are the differences small? */}
           <p className={shared.chartNote} style={{ marginBottom: "1rem" }}>
-            <strong>Why are the differences often small?</strong> That&apos;s
-            realistic. Research shows lump sum beats DCA ≈65% of the time in
-            rising equity markets, but typically by only 2–4% over a 12-month
-            DCA window. The gap widens with a longer DCA period, higher market
-            volatility, and deeper drawdowns — use the intensity slider to
-            explore extremes.
+            <strong>What does history say?</strong> Vanguard found that lump sum
+            beat a three-month DCA about{" "}
+            <a
+              href="https://corporate.vanguard.com/content/dam/corp/research/pdf/lump_sum_vs_cost_averaging.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              two-thirds of the time
+            </a>
+            , usually by a small margin. Spreading purchases over longer costs
+            more on average, but DCA does better in the worst markets. Results
+            here are before taxes.
           </p>
 
           {/* Summary cards */}
@@ -478,7 +483,11 @@ export default function DcaVsLumpSum() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                {dcaWins ? "DCA Advantage" : "Lump Sum Advantage"}
+                {result.isTie
+                  ? "Difference"
+                  : dcaWins
+                    ? "DCA Advantage"
+                    : "Lump Sum Advantage"}
               </div>
               <div className={shared.cardValue} style={{ color: winnerColor }}>
                 {formatCurrency(Math.abs(result.dcaVsLumpSumDiff))}
@@ -557,6 +566,8 @@ export default function DcaVsLumpSum() {
                   <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                   <XAxis
                     dataKey="month"
+                    type="number"
+                    domain={[0, horizonMonths]}
                     tickFormatter={formatMonth}
                     label={{
                       value: "Time",
@@ -579,12 +590,12 @@ export default function DcaVsLumpSum() {
                   <Legend verticalAlign="top" />
                   {inputs.dcaMonths > 1 && (
                     <ReferenceLine
-                      x={inputs.dcaMonths}
+                      x={inputs.dcaMonths - 1}
                       stroke={DCA_COLOR}
                       strokeDasharray="4 3"
                       label={{
                         value: "DCA complete",
-                        position: "insideTopRight",
+                        position: "insideTopLeft",
                         fontSize: 11,
                         fill: DCA_COLOR,
                       }}
@@ -619,8 +630,9 @@ export default function DcaVsLumpSum() {
               </ResponsiveContainer>
               <p className={shared.chartNote}>
                 The dashed gray line shows cash still in the HYSA waiting to be
-                deployed. After month {inputs.dcaMonths} both strategies are
-                fully invested and move in lockstep.
+                deployed. The last installment goes in at month{" "}
+                {inputs.dcaMonths - 1}. After that both strategies are fully
+                invested and grow at the same rate.
               </p>
             </div>
           )}
@@ -713,8 +725,8 @@ export default function DcaVsLumpSum() {
 
               <p className={shared.chartNote}>
                 {result.avgCostAdvantage > 0
-                  ? `DCA achieved a lower average buy price (${result.averageBuyPrice.toFixed(1)} vs ${result.lumpSumBuyPrice.toFixed(1)}), but time out of market reduces total compounding.`
-                  : `Lump sum secured a lower entry price — in a rising market, buying earlier is typically better.`}
+                  ? "DCA bought at a lower average price than the lump sum."
+                  : "Lump sum bought at the same or a lower price than DCA's average. In a rising market, buying earlier is usually better."}
               </p>
             </div>
           )}
@@ -739,6 +751,8 @@ export default function DcaVsLumpSum() {
                   <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                   <XAxis
                     dataKey="month"
+                    type="number"
+                    domain={[0, horizonMonths]}
                     tickFormatter={formatMonth}
                     label={{
                       value: "Time",
@@ -774,12 +788,12 @@ export default function DcaVsLumpSum() {
                   />
                   {inputs.dcaMonths > 1 && (
                     <ReferenceLine
-                      x={inputs.dcaMonths}
+                      x={inputs.dcaMonths - 1}
                       stroke={DCA_COLOR}
                       strokeDasharray="4 3"
                       label={{
                         value: "DCA done",
-                        position: "insideTopRight",
+                        position: "insideTopLeft",
                         fontSize: 11,
                         fill: DCA_COLOR,
                       }}

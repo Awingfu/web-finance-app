@@ -17,7 +17,9 @@
   padding: 10px 12px;
   cursor: pointer;
   text-align: center;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   font-size: 0.82rem;
   background: var(--bs-secondary-bg);
 
@@ -36,30 +38,6 @@
 .scenarioIcon {
   font-size: 1.4rem;
   margin-bottom: 4px;
-}
-
-.winnerBadge {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 10px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
-.winnerBadgeDca {
-  composes: winnerBadge;
-  background: #2980b9;
-  color: #fff;
-}
-
-.winnerBadgeLump {
-  composes: winnerBadge;
-  background: #8e44ad;
-  color: #fff;
 }
 
 .dcaSlider {

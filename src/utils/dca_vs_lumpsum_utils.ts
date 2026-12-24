@@ -33,60 +33,61 @@ export interface DcaResult {
   finalLumpSum: number;
   dcaVsLumpSumDiff: number; // finalDcaTotal - finalLumpSum (+ve = DCA wins)
   dcaWins: boolean;
+  isTie: boolean; // less than a cent apart
   totalContributed: number;
   monthlyInstallment: number;
-  averageBuyPrice: number; // weighted avg price index for DCA
+  averageBuyPrice: number; // dollars invested ÷ shares bought (price index)
   lumpSumBuyPrice: number; // price index at month 0
   avgCostAdvantage: number; // lumpSumBuyPrice - averageBuyPrice (+ = DCA got cheaper avg)
   scenarioLabel: string;
   monthlyReturns: number[]; // actual monthly return rates used
 }
 
+/** How far each scenario swings from the average pace at full intensity. */
+const SCENARIO_SWING = { bull: 1, bear: 4, volatile: 3, flat: 0 };
+
 /**
- * Build a sequence of monthly returns for a given scenario over N months.
- *
- * All non-flat scenarios keep the arithmetic mean of their multipliers at 1.0,
- * so the long-run average return stays close to `marketReturnRate`.
- * `scenarioIntensity` (0–1) scales how far returns deviate from the flat case:
- *   0 = perfectly flat, 1 = maximum path effect.
- *
- * Amplitude constants chosen so intensity=1.0 produces realistic extremes:
- *   bull:     ±1× of base (0× at start → 2× at end)
- *   bear:     ±4× of base (sharp dip then sharp recovery — ~25% annualised drop at peak)
- *   volatile: ±3× of base (~17% annualised down to ~46% annualised up, alternating)
+ * Slowest and fastest annualized pace of a scenario. Growth compounds, so the
+ * pace is scaled on a log basis: a pace of 0 is flat, 1 is the average return.
+ */
+export function scenarioAnnualRange(
+  scenario: MarketScenario,
+  intensity: number,
+  marketReturnRate: number,
+): { low: number; high: number } {
+  const swing = SCENARIO_SWING[scenario] * intensity;
+  return {
+    low: Math.pow(1 + marketReturnRate, 1 - swing) - 1,
+    high: Math.pow(1 + marketReturnRate, 1 + swing) - 1,
+  };
+}
+
+/**
+ * Build monthly returns for a scenario. Every scenario compounds to exactly
+ * `marketReturnRate` a year over the whole period; only the path differs.
  */
 function buildMonthlyReturns(inputs: DcaInputs, totalMonths: number): number[] {
   const { scenario, marketReturnRate, scenarioIntensity } = inputs;
-  const I = scenarioIntensity;
-  const mb = Math.pow(1 + marketReturnRate, 1 / 12) - 1;
+  const swing = SCENARIO_SWING[scenario] * scenarioIntensity;
 
-  switch (scenario) {
-    case "bull": {
-      // Ramp from (1 - I)× to (1 + I)× — arithmetic mean of multipliers = 1 ✓
-      return Array.from({ length: totalMonths }, (_, i) => {
-        const t = i / Math.max(totalMonths - 1, 1);
-        return mb * (1 + I * (2 * t - 1));
-      });
+  const deviations = Array.from({ length: totalMonths }, (_, i) => {
+    const t = i / Math.max(totalMonths - 1, 1); // 0 → 1
+    switch (scenario) {
+      case "bull":
+        return swing * (2 * t - 1); // slow → fast
+      case "bear":
+        return -swing * Math.cos(Math.PI * t); // falling → recovering
+      case "volatile":
+        return i % 2 === 0 ? swing : -swing;
+      default:
+        return 0;
     }
-    case "bear": {
-      // Cosine V-shape: drops then recovers.
-      // ∫cos(πt) dt from 0→1 = 0, so arithmetic mean of multipliers = 1 ✓
-      return Array.from({ length: totalMonths }, (_, i) => {
-        const t = i / Math.max(totalMonths - 1, 1);
-        return mb * (1 - I * 4 * Math.cos(Math.PI * t));
-      });
-    }
-    case "volatile": {
-      // Alternating up/down months — mean = 1 ✓ (with an even number of months)
-      return Array.from({ length: totalMonths }, (_, i) => {
-        const sign = i % 2 === 0 ? 1 : -1;
-        return mb * (1 + sign * I * 3);
-      });
-    }
-    case "flat":
-    default:
-      return Array.from({ length: totalMonths }, () => mb);
-  }
+  });
+  const mean = deviations.reduce((sum, d) => sum + d, 0) / totalMonths;
+
+  return deviations.map(
+    (d) => Math.pow(1 + marketReturnRate, (1 + d - mean) / 12) - 1,
+  );
 }
 
 const SCENARIO_LABELS: Record<MarketScenario, string> = {
@@ -97,94 +98,73 @@ const SCENARIO_LABELS: Record<MarketScenario, string> = {
 };
 
 export function calcDcaVsLumpSum(inputs: DcaInputs): DcaResult {
-  const { totalAmount, investmentHorizonYears, dcaMonths, savingsAccountRate } =
-    inputs;
+  const { totalAmount, savingsAccountRate } = inputs;
 
-  const totalMonths = Math.max(investmentHorizonYears * 12, dcaMonths);
-  const monthlyInstallment = totalAmount / Math.max(dcaMonths, 1);
+  const totalMonths = Math.max(
+    1,
+    Math.round(inputs.investmentHorizonYears * 12),
+  );
+  const dcaMonths = Math.min(Math.max(1, inputs.dcaMonths), totalMonths);
+  const monthlyInstallment = totalAmount / dcaMonths;
   const monthlySavingsRate = Math.pow(1 + savingsAccountRate, 1 / 12) - 1;
   const monthlyReturns = buildMonthlyReturns(inputs, totalMonths);
 
-  // Track price index for average-cost calculation
-  let priceIndex = 100; // starts at 100
-  const dcaBuyPrices: { amount: number; price: number }[] = [];
-
+  const lumpSumBuyPrice = 100;
+  let price = lumpSumBuyPrice;
   let dcaPortfolio = 0;
-  let dcaCash = totalAmount; // all money starts in HYSA
-  let lumpSumPortfolio = totalAmount; // lump sum invests everything immediately
+  let dcaCash = totalAmount; // starts in the HYSA
+  let lumpSumPortfolio = totalAmount;
+  let invested = 0;
+  let sharesBought = 0;
 
   const monthlyData: MonthlyDataPoint[] = [];
 
-  // Record initial state (month 0)
-  monthlyData.push({
-    month: 0,
-    dcaPortfolio: 0,
-    dcaCash: totalAmount,
-    dcaTotal: totalAmount,
-    lumpSumPortfolio: totalAmount,
-    invested: 0,
-  });
-
-  const lumpSumBuyPrice = priceIndex;
-
-  for (let m = 1; m <= totalMonths; m++) {
-    const monthlyReturn = monthlyReturns[m - 1] ?? 0;
-
-    // Apply market return to both portfolios
-    dcaPortfolio = dcaPortfolio * (1 + monthlyReturn);
-    lumpSumPortfolio = lumpSumPortfolio * (1 + monthlyReturn);
-
-    // Update price index (cumulative market level)
-    priceIndex = priceIndex * (1 + monthlyReturn);
-
-    // DCA: apply HYSA interest to uninvested cash
-    dcaCash = dcaCash * (1 + monthlySavingsRate);
-
-    // DCA: deploy this month's installment (if still in DCA period)
-    if (m <= dcaMonths) {
-      const installment = Math.min(monthlyInstallment, dcaCash);
-      dcaCash -= installment;
-      dcaPortfolio += installment;
-      dcaBuyPrices.push({ amount: installment, price: priceIndex });
+  // Month 0 is today: the lump sum and the first DCA installment both go in now.
+  for (let month = 0; month <= totalMonths; month++) {
+    if (month > 0) {
+      const growth = 1 + monthlyReturns[month - 1];
+      price *= growth;
+      dcaPortfolio *= growth;
+      lumpSumPortfolio *= growth;
+      dcaCash *= 1 + monthlySavingsRate;
     }
 
-    const dcaTotal = dcaPortfolio + dcaCash;
-    const invested = Math.min(m * monthlyInstallment, totalAmount);
+    if (month < dcaMonths) {
+      // The last installment also invests the interest earned while waiting
+      const installment =
+        month === dcaMonths - 1 ? dcaCash : monthlyInstallment;
+      dcaCash -= installment;
+      dcaPortfolio += installment;
+      invested += installment;
+      sharesBought += installment / price;
+    }
 
     monthlyData.push({
-      month: m,
+      month,
       dcaPortfolio,
       dcaCash,
-      dcaTotal,
+      dcaTotal: dcaPortfolio + dcaCash,
       lumpSumPortfolio,
       invested,
     });
   }
 
-  // Weighted average buy price for DCA
-  const totalInvested = dcaBuyPrices.reduce((s, p) => s + p.amount, 0);
-  const weightedPrice =
-    totalInvested > 0
-      ? dcaBuyPrices.reduce(
-          (s, p) => s + (p.amount / totalInvested) * p.price,
-          0,
-        )
-      : lumpSumBuyPrice;
-
-  const finalDcaTotal = dcaPortfolio + dcaCash;
-  const finalLumpSum = lumpSumPortfolio;
+  const averageBuyPrice = invested / sharesBought;
+  const dcaVsLumpSumDiff = dcaPortfolio - lumpSumPortfolio;
+  const isTie = Math.abs(dcaVsLumpSumDiff) < 0.005;
 
   return {
     monthlyData,
-    finalDcaTotal,
-    finalLumpSum,
-    dcaVsLumpSumDiff: finalDcaTotal - finalLumpSum,
-    dcaWins: finalDcaTotal >= finalLumpSum,
+    finalDcaTotal: dcaPortfolio,
+    finalLumpSum: lumpSumPortfolio,
+    dcaVsLumpSumDiff,
+    dcaWins: !isTie && dcaVsLumpSumDiff > 0,
+    isTie,
     totalContributed: totalAmount,
     monthlyInstallment,
-    averageBuyPrice: weightedPrice,
+    averageBuyPrice,
     lumpSumBuyPrice,
-    avgCostAdvantage: lumpSumBuyPrice - weightedPrice,
+    avgCostAdvantage: lumpSumBuyPrice - averageBuyPrice,
     scenarioLabel: SCENARIO_LABELS[inputs.scenario],
     monthlyReturns,
   };
