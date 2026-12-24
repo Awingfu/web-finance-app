@@ -222,14 +222,20 @@ export const US_STATES_MAP: US_STATE_MAP = {
   AR: {
     name: "Arkansas",
     abbreviation: "AR",
-    // source: https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/
-    // 2027 indexed amounts not published yet; these are 2026
-    // top rate cut 3.9% -> 3.7% retroactive to Jan 1 2026: https://taxfoundation.org/blog/arkansas-income-tax-cut-rates/
+    // Act 1 of 2026 (1st Extraordinary Session): https://arkleg.state.ar.us/Home/FTPDocument?path=%2FACTS%2F2026S1%2FPublic%2FACT1.pdf
+    // 2027 indexed amounts not published yet; these are 2026.
+    // The law has one table up to $94,700 and a higher one above it, joined by an adjustment that
+    // adds $10 of tax per $100 of income. The 13.7% row is that adjustment (3.7% + 10%).
     standardDeduction: 2470,
     marriedStandardDeduction: 4940,
     brackets: [
-      [0, 4600, 0, 0.02],
-      [4600, Infinity, 92, 0.037],
+      [0, 5600, 0, 0],
+      [5600, 11200, 0, 0.02],
+      [11200, 16000, 112, 0.03],
+      [16000, 26400, 256, 0.034],
+      [26400, 94700, 609.6, 0.037],
+      [94700, 97573, 3136.7, 0.137],
+      [97573, Infinity, 3530.3, 0.037],
     ],
   },
   CA: {

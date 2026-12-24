@@ -32,6 +32,7 @@ import {
 import {
   calcTaxFromTable,
   calcLtcgTax,
+  computeTaxableLtcg,
   getMarginalRateFromTable,
   BRACKETS_SINGLE,
   BRACKETS_MFJ,
@@ -110,19 +111,6 @@ function makeTable(filing: FilingStatus): RetirementTaxTable {
       filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE,
     brackets: filing === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE,
   };
-}
-
-/**
- * Compute how much of the standard deduction offsets gains.
- * Ordinary income gets the deduction first; any leftover shelters gains.
- */
-function computeTaxableLtcg(
-  ordinaryIncome: number,
-  gains: number,
-  stdDed: number,
-): number {
-  const deductionRemaining = Math.max(0, stdDed - ordinaryIncome);
-  return Math.max(0, gains - deductionRemaining);
 }
 
 function buildIncomeSegments(

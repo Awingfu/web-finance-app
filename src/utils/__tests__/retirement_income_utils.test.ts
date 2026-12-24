@@ -95,3 +95,37 @@ describe("RMD start age", () => {
     expect(row.federalTax).toBeCloseTo(1000);
   });
 });
+
+describe("unused deductions shelter brokerage gains", () => {
+  const taxOn = (gains: number, otherAnnualIncome: number) =>
+    simulateRetirementIncome({
+      currentAge: 65,
+      lifeExpectancyAge: 66,
+      ssnMonthlyBenefit: 0,
+      ssnStartAge: 70,
+      pensionMonthlyBenefit: 0,
+      pensionStartAge: 65,
+      otherAnnualIncome,
+      balance401k: 0,
+      balanceBrokerage: 1000000,
+      brokerageCostBasisPercent: 0,
+      balanceRoth: 0,
+      balanceCash: 0,
+      cashInterestRate: 0,
+      strategy: "set_withdrawal_rate",
+      desiredAnnualIncome: gains + otherAnnualIncome,
+      annualGrowthRate: 0,
+      filingStatus: "single",
+    })[0].federalTax;
+
+  it("owes nothing on $75,000 of gains with no other income", () => {
+    // 75,000 - 24,700 deduction = 50,300, inside the 0% bracket
+    expect(taxOn(75000, 0)).toBe(0);
+  });
+
+  it("does not shelter gains once other income uses the deduction", () => {
+    // MAGI 100,000 → deduction 16,600 + 2,100 + 4,500 = 23,200
+    // ordinary 6,800 at 10%; gains stack to 76,800, so 25,750 is taxed at 15%
+    expect(taxOn(70000, 30000)).toBeCloseTo(680 + 25750 * 0.15);
+  });
+});

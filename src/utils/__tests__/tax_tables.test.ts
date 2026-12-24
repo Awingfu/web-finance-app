@@ -83,6 +83,20 @@ describe("state tables", () => {
   });
 });
 
+describe("Arkansas", () => {
+  // net income after the $2,470 deduction → tax under Act 1 of 2026
+  it.each([
+    [5000, 0],
+    [16000, 256],
+    [94700, 3136.7],
+    [96150, 94 + 0.037 * (96150 - 4700) - 140], // inside the adjustment range
+    [150000, 94 + 0.037 * (150000 - 4700)],
+  ])("net income $%i", (net, tax) => {
+    const actual = determineStateTaxesWithheld("AR", net + 2470, SINGLE);
+    expect(Math.abs(actual - tax)).toBeLessThan(10); // the law steps every $100
+  });
+});
+
 describe("Portland threshold taxes", () => {
   const annual = (income: number, taxClass: TAX_CLASSES) =>
     getLocalWithholding(
