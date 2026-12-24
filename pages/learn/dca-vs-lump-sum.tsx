@@ -162,12 +162,15 @@ export default function DcaVsLumpSum() {
 
   // Price path data (normalised to 100 at month 0)
   const pricePath = useMemo(() => {
-    let price = 100;
-    const path = result.monthlyReturns.map((r, i) => {
-      price = price * (1 + r);
-      return { month: i + 1, price };
-    });
-    return [{ month: 0, price: 100 }, ...path];
+    const path = [{ month: 0, price: 100 }];
+    for (const monthlyReturn of result.monthlyReturns) {
+      const last = path[path.length - 1];
+      path.push({
+        month: last.month + 1,
+        price: last.price * (1 + monthlyReturn),
+      });
+    }
+    return path;
   }, [result.monthlyReturns]);
 
   const barData = [
