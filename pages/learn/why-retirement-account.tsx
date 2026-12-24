@@ -28,6 +28,14 @@ import {
 } from "../../src/utils";
 import { calcWhyRetirementAccount } from "../../src/utils/why_retirement_account_utils";
 import type { WhyRetirementInputs } from "../../src/utils/why_retirement_account_utils";
+import {
+  BRACKETS_SINGLE,
+  BRACKETS_MFJ,
+  LTCG_BRACKETS_SINGLE,
+  LTCG_BRACKETS_MFJ,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
+} from "../../src/utils/retirement_tax_tables";
 import retirementStyles from "../../styles/Retirement.module.scss";
 import styles from "../../styles/WhyRetirementAccount.module.scss";
 import shared from "../../styles/shared.module.scss";
@@ -49,8 +57,8 @@ const formatChartDollar = (v: number) =>
 
 type ChartView = "growth" | "tax-impact";
 
-// ─── 2026 tax bracket range lookup ────────────────────────────────────────────
-// Gross income = taxable income + standard deduction ($15k single / $30k MFJ).
+// ─── Tax bracket range lookup ────────────────────────────────────────────
+// Gross income = taxable income + standard deduction.
 // Ranges shown to users so they can self-identify their bracket.
 
 interface BracketRange {
@@ -59,22 +67,35 @@ interface BracketRange {
   mfj: string;
 }
 
-const ORDINARY_BRACKETS: BracketRange[] = [
-  { rate: 0.1, single: "$15,000 – $26,925", mfj: "$30,000 – $53,850" },
-  { rate: 0.12, single: "$26,925 – $63,475", mfj: "$53,850 – $126,950" },
-  { rate: 0.22, single: "$63,475 – $118,350", mfj: "$126,950 – $236,700" },
-  { rate: 0.24, single: "$118,350 – $212,300", mfj: "$236,700 – $424,600" },
-  { rate: 0.32, single: "$212,300 – $265,525", mfj: "$424,600 – $531,050" },
-  { rate: 0.35, single: "$265,525 – $641,350", mfj: "$531,050 – $781,600" },
-  { rate: 0.37, single: "$641,350+", mfj: "$781,600+" },
-];
+function grossRange(min: number, max: number, stdDeduction: number): string {
+  const fmt = (v: number) => `$${(v + stdDeduction).toLocaleString("en-US")}`;
+  return max === Infinity ? `${fmt(min)}+` : `${fmt(min)} – ${fmt(max)}`;
+}
+
+const ORDINARY_BRACKETS: BracketRange[] = BRACKETS_SINGLE.map((b, i) => {
+  const mfj = BRACKETS_MFJ[i];
+  return {
+    rate: b.rate,
+    single: grossRange(b.min, b.max, STD_DEDUCTION_SINGLE),
+    mfj: grossRange(mfj.min, mfj.max, STD_DEDUCTION_MFJ),
+  };
+});
 
 // LTCG thresholds are against total taxable income; gross = taxable + std deduction.
-const LTCG_BRACKETS: BracketRange[] = [
-  { rate: 0.0, single: "up to $63,350", mfj: "up to $126,700" },
-  { rate: 0.15, single: "$63,350 – $548,400", mfj: "$126,700 – $630,050" },
-  { rate: 0.2, single: "$548,400+", mfj: "$630,050+" },
-];
+const LTCG_BRACKETS: BracketRange[] = LTCG_BRACKETS_SINGLE.map(
+  ([min, max, rate], i) => {
+    const [mfjMin, mfjMax] = LTCG_BRACKETS_MFJ[i];
+    const range = (lo: number, hi: number, std: number) =>
+      lo === 0
+        ? `up to $${(hi + std).toLocaleString("en-US")}`
+        : grossRange(lo, hi, std);
+    return {
+      rate,
+      single: range(min, max, STD_DEDUCTION_SINGLE),
+      mfj: range(mfjMin, mfjMax, STD_DEDUCTION_MFJ),
+    };
+  },
+);
 
 function bracketSubtitle(brackets: BracketRange[], rate: number): string {
   const b = brackets.find((x) => x.rate === rate);

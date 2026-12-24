@@ -1,93 +1,94 @@
 /**
  * Federal Withholding Source: https://www.irs.gov/publications/p15t Manual Payroll Systems W4 after 2020
- * Federal Withholding Source PDF: https://www.irs.gov/pub/irs-dft/p15t--dft.pdf
+ * Federal Withholding Source PDF: https://www.irs.gov/pub/irs-pdf/p15t.pdf (2027)
  * W4 Reference for math checks: https://www.irs.gov/pub/irs-pdf/fw4.pdf
  * FICA and Medicare Tax Source: https://www.nerdwallet.com/article/taxes/fica-tax-withholding
  * Additional Medicare Tax Source https://www.irs.gov/taxtopics/tc560
  * This file contains Federal, FICA (Social Security), and Medicare withholding
  * We also assume only Biweekly, Semimonthly, and Monthly pay periods for Married or Single tax classes
  */
-import { PAY_SCHEDULE, TAX_CLASSES } from "./constants";
+import { PAY_SCHEDULE, TAX_CLASSES, TAX_YEAR } from "./constants";
 
 interface Withholding {
   [key: string]: number[][];
 }
 
-export const PAYROLL_LAST_UPDATED = 2026; // used for frontend display
+export const PAYROLL_LAST_UPDATED = TAX_YEAR; // used for frontend display
 
 // Withholding will be in the format [min wage, max wage, cumulative withholding from above rows, withholding rate]
 const BIWEEKLY_WITHHOLDING: Withholding = {
   [TAX_CLASSES.MARRIED_FILING_JOINTLY]: [
-    [0, 1238, 0, 0.0],
-    [1238, 2192, 0, 0.1],
-    [2192, 5115, 95.4, 0.12],
-    [5115, 9369, 446.16, 0.22],
-    [9369, 16760, 1382.04, 0.24],
-    [16760, 20948, 3155.88, 0.32],
-    [20948, 30804, 4496.04, 0.35],
-    [30804, Infinity, 7945.64, 0.37],
+    [0, 1277, 0, 0.0],
+    [1277, 2262, 0, 0.1],
+    [2262, 5279, 98.5, 0.12],
+    [5279, 9671, 460.54, 0.22],
+    [9671, 17302, 1426.78, 0.24],
+    [17302, 21627, 3258.22, 0.32],
+    [21627, 31802, 4642.22, 0.35],
+    [31802, Infinity, 8203.47, 0.37],
   ],
   [TAX_CLASSES.SINGLE]: [
-    [0, 619, 0, 0.0],
-    [619, 1096, 0, 0.1],
-    [1096, 2558, 47.7, 0.12],
-    [2558, 4685, 223.14, 0.22],
-    [4685, 8380, 691.08, 0.24],
-    [8380, 10474, 1577.88, 0.32],
-    [10474, 25258, 2247.96, 0.35],
-    [25258, Infinity, 7422.36, 0.37],
+    [0, 638, 0, 0.0],
+    [638, 1131, 0, 0.1],
+    [1131, 2639, 49.3, 0.12],
+    [2639, 4836, 230.26, 0.22],
+    [4836, 8651, 713.6, 0.24],
+    [8651, 10813, 1629.2, 0.32],
+    [10813, 26076, 2321.04, 0.35],
+    [26076, Infinity, 7663.09, 0.37],
   ],
 };
 
 const SEMIMONTHLY_WITHHOLDING: Withholding = {
   [TAX_CLASSES.MARRIED_FILING_JOINTLY]: [
-    [0, 1342, 0, 0.0],
-    [1342, 2375, 0, 0.1],
-    [2375, 5542, 103.3, 0.12],
-    [5542, 10150, 483.34, 0.22],
-    [10150, 18156, 1497.1, 0.24],
-    [18156, 22694, 3418.54, 0.32],
-    [22694, 33731, 4870.7, 0.35],
-    [33731, Infinity, 8607.65, 0.37],
+    [0, 1383, 0, 0.0],
+    [1383, 2450, 0, 0.1],
+    [2450, 5719, 106.7, 0.12],
+    [5719, 10477, 498.98, 0.22],
+    [10477, 18744, 1545.74, 0.24],
+    [18744, 23429, 3529.82, 0.32],
+    [23429, 34452, 5029.02, 0.35],
+    [34452, Infinity, 8887.07, 0.37],
   ],
   [TAX_CLASSES.SINGLE]: [
-    [0, 671, 0, 0.0],
-    [671, 1188, 0, 0.1],
-    [1188, 2771, 51.7, 0.12],
-    [2771, 5075, 241.66, 0.22],
-    [5075, 9078, 748.54, 0.24],
-    [9078, 11347, 1709.26, 0.32],
-    [11347, 27363, 2435.34, 0.35],
-    [27363, Infinity, 8040.94, 0.37],
+    [0, 692, 0, 0.0],
+    [692, 1225, 0, 0.1],
+    [1225, 2859, 53.3, 0.12],
+    [2859, 5239, 249.38, 0.22],
+    [5239, 9372, 772.98, 0.24],
+    [9372, 11715, 1764.9, 0.32],
+    [11715, 28249, 2514.66, 0.35],
+    [28249, Infinity, 8301.56, 0.37],
   ],
 };
 
 const MONTHLY_WITHHOLDING: Withholding = {
   [TAX_CLASSES.MARRIED_FILING_JOINTLY]: [
-    [0, 2683, 0, 0.0],
-    [2683, 4750, 0, 0.1],
-    [4750, 11083, 206.7, 0.12],
-    [11083, 20300, 966.66, 0.22],
-    [20300, 36313, 2994.4, 0.24],
-    [36313, 45388, 6837.52, 0.32],
-    [45388, 66742, 9741.52, 0.35],
-    [66742, Infinity, 17215.42, 0.37],
+    [0, 2767, 0, 0.0],
+    [2767, 4900, 0, 0.1],
+    [4900, 11438, 213.3, 0.12],
+    [11438, 20954, 997.86, 0.22],
+    [20954, 37488, 3091.38, 0.24],
+    [37488, 46858, 7059.54, 0.32],
+    [46858, 68904, 10057.94, 0.35],
+    [68904, Infinity, 17774.04, 0.37],
   ],
   [TAX_CLASSES.SINGLE]: [
-    [0, 1342, 0, 0.0],
-    [1342, 2375, 0, 0.1],
-    [2375, 5542, 103.3, 0.12],
-    [5542, 10150, 483.34, 0.22],
-    [10150, 18156, 1497.1, 0.24],
-    [18156, 22694, 3418.54, 0.32],
-    [22694, 54725, 4870.7, 0.35],
-    [54725, Infinity, 16081.55, 0.37],
+    [0, 1383, 0, 0.0],
+    [1383, 2450, 0, 0.1],
+    [2450, 5719, 106.7, 0.12],
+    [5719, 10477, 498.98, 0.22],
+    [10477, 18744, 1545.74, 0.24],
+    [18744, 23429, 3529.82, 0.32],
+    [23429, 56498, 5029.02, 0.35],
+    [56498, Infinity, 16603.17, 0.37],
   ],
 };
 
 // This is done individually so tax class doesn't matter.
 // Income over the threshold is no longer taxed, hence we see a 0 rate.
-const FICA_INCOME_CAP = 184500;
+// 2027 wage base: https://www.journalofaccountancy.com/news/2026/oct/social-security-wage-base-and-cola-announced-for-2027/
+export const FICA_INCOME_CAP = 192300;
 const FICA_TAX_RATE = 0.062; // Technically employer also pays 6.2%, but we're only concerned with employee withholding here
 const FICA_WITHHOLDING: Withholding = {
   [TAX_CLASSES.SINGLE]: [

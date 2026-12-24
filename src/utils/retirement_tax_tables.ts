@@ -10,6 +10,8 @@
  * a single flat marginal rate.
  */
 
+import { TAX_YEAR } from "./constants";
+
 export interface TaxBracket {
   min: number; // lower bound of taxable income
   max: number; // upper bound — Infinity for the top bracket
@@ -25,32 +27,46 @@ export interface RetirementTaxTable {
 }
 
 export type FilingStatus = "single" | "mfj";
-export type PresetId = "federal_2026" | "federal_2026_plus10";
+export type PresetId = "federal" | "federal_plus10";
 
-// ─── 2026 Bracket Data ────────────────────────────────────────────────────────
+// ─── 2027 Bracket Data ────────────────────────────────────────────────────────
+// Source: Rev. Proc. 2026-35 — https://www.irs.gov/pub/irs-drop/rp-26-35.pdf
 
-export const BRACKETS_SINGLE_2026: TaxBracket[] = [
-  { min: 0, max: 11925, rate: 0.1 },
-  { min: 11925, max: 48475, rate: 0.12 },
-  { min: 48475, max: 103350, rate: 0.22 },
-  { min: 103350, max: 197300, rate: 0.24 },
-  { min: 197300, max: 250525, rate: 0.32 },
-  { min: 250525, max: 626350, rate: 0.35 },
-  { min: 626350, max: Infinity, rate: 0.37 },
+export const BRACKETS_SINGLE: TaxBracket[] = [
+  { min: 0, max: 12800, rate: 0.1 },
+  { min: 12800, max: 52025, rate: 0.12 },
+  { min: 52025, max: 109125, rate: 0.22 },
+  { min: 109125, max: 208325, rate: 0.24 },
+  { min: 208325, max: 264550, rate: 0.32 },
+  { min: 264550, max: 661375, rate: 0.35 },
+  { min: 661375, max: Infinity, rate: 0.37 },
 ];
 
-export const BRACKETS_MFJ_2026: TaxBracket[] = [
-  { min: 0, max: 23850, rate: 0.1 },
-  { min: 23850, max: 96950, rate: 0.12 },
-  { min: 96950, max: 206700, rate: 0.22 },
-  { min: 206700, max: 394600, rate: 0.24 },
-  { min: 394600, max: 501050, rate: 0.32 },
-  { min: 501050, max: 751600, rate: 0.35 },
-  { min: 751600, max: Infinity, rate: 0.37 },
+export const BRACKETS_MFJ: TaxBracket[] = [
+  { min: 0, max: 25600, rate: 0.1 },
+  { min: 25600, max: 104050, rate: 0.12 },
+  { min: 104050, max: 218250, rate: 0.22 },
+  { min: 218250, max: 416650, rate: 0.24 },
+  { min: 416650, max: 529100, rate: 0.32 },
+  { min: 529100, max: 793650, rate: 0.35 },
+  { min: 793650, max: Infinity, rate: 0.37 },
 ];
 
-export const STD_DEDUCTION_SINGLE_2026 = 15000;
-export const STD_DEDUCTION_MFJ_2026 = 30000;
+export const STD_DEDUCTION_SINGLE = 16600;
+export const STD_DEDUCTION_MFJ = 33200;
+
+// Extra standard deduction for each person 65 or older
+export const STD_DEDUCTION_65_EXTRA_SINGLE = 2100;
+export const STD_DEDUCTION_65_EXTRA_MFJ = 1700; // per spouse
+
+// Temporary senior deduction for each person 65 or older, 2025 through 2028.
+// Not indexed for inflation. Each person's amount shrinks by 6% of income above the threshold.
+// Source: https://www.irs.gov/newsroom/check-your-eligibility-for-the-new-enhanced-deduction-for-seniors
+export const SENIOR_DEDUCTION = 6000;
+export const SENIOR_DEDUCTION_LAST_YEAR = 2028;
+export const SENIOR_DEDUCTION_PHASE_OUT_RATE = 0.06;
+export const SENIOR_DEDUCTION_PHASE_OUT_START_SINGLE = 75000;
+export const SENIOR_DEDUCTION_PHASE_OUT_START_MFJ = 150000;
 
 // ─── Preset factory ───────────────────────────────────────────────────────────
 
@@ -60,29 +76,26 @@ export function getPresetTable(
   filing: FilingStatus,
 ): RetirementTaxTable {
   const isMfj = filing === "mfj";
-  const baseBrackets = isMfj ? BRACKETS_MFJ_2026 : BRACKETS_SINGLE_2026;
-  const baseDeduction = isMfj
-    ? STD_DEDUCTION_MFJ_2026
-    : STD_DEDUCTION_SINGLE_2026;
+  const baseBrackets = isMfj ? BRACKETS_MFJ : BRACKETS_SINGLE;
+  const baseDeduction = isMfj ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE;
   const filingLabel = isMfj ? "Married Filing Jointly" : "Single";
 
-  if (presetId === "federal_2026") {
+  if (presetId === "federal") {
     return {
-      id: `federal_2026_${filing}`,
-      name: `2026 Federal (${filingLabel})`,
-      description:
-        "2026 U.S. federal income tax brackets with standard deduction.",
+      id: `federal_${filing}`,
+      name: `${TAX_YEAR} Federal (${filingLabel})`,
+      description: `${TAX_YEAR} U.S. federal income tax brackets with standard deduction.`,
       standardDeduction: baseDeduction,
       brackets: baseBrackets,
     };
   }
 
-  // federal_2026_plus10: each bracket rate + 10%, capped at 50%
+  // federal_plus10: each bracket rate + 10%, capped at 50%
   return {
-    id: `federal_2026_plus10_${filing}`,
-    name: `2026 Federal +10% (${filingLabel})`,
+    id: `federal_plus10_${filing}`,
+    name: `${TAX_YEAR} Federal +10% (${filingLabel})`,
     description:
-      "2026 federal brackets with each rate raised by 10 percentage points. " +
+      `${TAX_YEAR} federal brackets with each rate raised by 10 percentage points. ` +
       "Represents a hypothetical future where Congress raises tax rates.",
     standardDeduction: baseDeduction,
     brackets: baseBrackets.map((b) => ({
@@ -121,19 +134,19 @@ export function getMarginalRateFromTable(
   return table.brackets[table.brackets.length - 1]?.rate ?? 0;
 }
 
-// ─── LTCG brackets (2026) ────────────────────────────────────────────────────
+// ─── LTCG brackets (2027) ────────────────────────────────────────────────────
 // Thresholds are against taxable income; LTCG stacks on top of ordinary income.
 
-export const LTCG_BRACKETS_SINGLE_2026: [number, number, number][] = [
-  [0, 48350, 0.0],
-  [48350, 533400, 0.15],
-  [533400, Infinity, 0.2],
+export const LTCG_BRACKETS_SINGLE: [number, number, number][] = [
+  [0, 51050, 0.0],
+  [51050, 563200, 0.15],
+  [563200, Infinity, 0.2],
 ];
 
-export const LTCG_BRACKETS_MFJ_2026: [number, number, number][] = [
-  [0, 96700, 0.0],
-  [96700, 600050, 0.15],
-  [600050, Infinity, 0.2],
+export const LTCG_BRACKETS_MFJ: [number, number, number][] = [
+  [0, 102100, 0.0],
+  [102100, 633600, 0.15],
+  [633600, Infinity, 0.2],
 ];
 
 /**
@@ -146,8 +159,7 @@ export function calcLtcgTax(
   filing: FilingStatus,
 ): number {
   if (gains <= 0) return 0;
-  const brackets =
-    filing === "mfj" ? LTCG_BRACKETS_MFJ_2026 : LTCG_BRACKETS_SINGLE_2026;
+  const brackets = filing === "mfj" ? LTCG_BRACKETS_MFJ : LTCG_BRACKETS_SINGLE;
   let tax = 0;
   let remaining = gains;
   for (const [min, max, rate] of brackets) {

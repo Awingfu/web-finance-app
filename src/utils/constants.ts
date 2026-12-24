@@ -1,6 +1,10 @@
 // Constants
 // This file will contain constants for calculations, enums, and interfaces
 
+// The tax year every number in the app is for. Change this when the figures in this file,
+// retirement_tax_tables.ts and the withholdings_*.ts files are updated for a new year.
+export const TAX_YEAR = 2027;
+
 export enum TAX_CLASSES {
   SINGLE = "Single",
   MARRIED_FILING_JOINTLY = "Married Filing Jointly",
@@ -65,38 +69,45 @@ export enum MONTH_NAMES {
 export const ALL_MONTH_NAMES = Object.keys(MONTH_NAMES);
 
 // Only assuming traditional 401k (which is the same for 403b, tsp, etc.)
-// Source: https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits
-export const _401k_numbers_last_updated = 2026; // used for frontend display
-export const _401k_maximum_contribution_individual = 24500;
-export const _401k_catchup = 8000;
+// Source: https://www.irs.gov/pub/irs-drop/n-26-66.pdf
+export const _401k_numbers_last_updated = TAX_YEAR; // used for frontend display
+export const _401k_maximum_contribution_individual = 25500;
+export const _401k_catchup = 8500;
 export const _401k_maximum_contribution_individual_over50 =
   _401k_maximum_contribution_individual + _401k_catchup;
-export const _401k_maximum_contribution_total = 72000;
+// Higher catch-up for people who turn 60, 61, 62, or 63 during the year. Replaces _401k_catchup.
+export const _401k_catchup_60_to_63 = 11750;
+export const _401k_maximum_contribution_individual_60_to_63 =
+  _401k_maximum_contribution_individual + _401k_catchup_60_to_63;
+// Above this much in prior-year wages from the same employer, catch-ups must be Roth
+export const _401k_roth_catchup_wage_threshold = 155000;
+export const _401k_maximum_contribution_total = 75000;
 
 // IRA
-// not used, last updated 2022
-export const _IRA_maximum_contribution_individual = 7000;
-export const _IRA_catchup = 1000;
+// Source: https://www.irs.gov/pub/irs-drop/n-26-66.pdf
+// last updated 2027
+export const _IRA_maximum_contribution_individual = 7500;
+export const _IRA_catchup = 1100;
 export const _IRA_maximum_contribution_individual_over50 =
   _IRA_maximum_contribution_individual + _IRA_catchup;
-export const _IRA_traditional_phase_out_income_limit_single_covered = 78000;
-export const _IRA_traditional_phase_out_income_limit_married_joint_covered = 129000;
-export const _IRA_traditional_phase_out_income_limit_married_joint_not_covered = 214000;
+export const _IRA_traditional_phase_out_income_limit_single_covered = 93000;
+export const _IRA_traditional_phase_out_income_limit_married_joint_covered = 153000;
+export const _IRA_traditional_phase_out_income_limit_married_joint_not_covered = 260000;
 export const _IRA_traditional_phase_out_income_limit_married_separate_covered = 10000;
 
 // Roth IRA
-// Source: https://www.irs.gov/retirement-plans/plan-participant-employee/amount-of-roth-ira-contributions-that-you-can-make-for-2022
-// not used, last updated 2023
-export const _IRA_roth_phase_out_income_start_single = 138000;
-export const _IRA_roth_phase_out_income_limit_single = 153000;
+// Source: https://www.irs.gov/pub/irs-drop/n-26-66.pdf
+// last updated 2027
+export const _IRA_roth_phase_out_income_start_single = 158000;
+export const _IRA_roth_phase_out_income_limit_single = 173000;
 export const _IRA_roth_phase_out_income_start_head_of_household =
   _IRA_roth_phase_out_income_start_single;
 export const _IRA_roth_phase_out_income_limit_head_of_household =
   _IRA_roth_phase_out_income_limit_single;
-export const _IRA_roth_phase_out_income_start_married_joint = 218000;
-export const _IRA_roth_phase_out_income_limit_married_joint = 228000;
+export const _IRA_roth_phase_out_income_start_married_joint = 250000;
+export const _IRA_roth_phase_out_income_limit_married_joint = 260000;
 export const _IRA_roth_phase_out_income_limit_married_separate = 10000; // no start amount
-// Source: https://www.irs.gov/retirement-plans/amount-of-roth-ira-contributions-that-you-can-make-for-2021
+// Width of each phase-out range (limit - start)
 export const _IRA_roth_reduced_contribution_divisor_single = 15000;
 export const _IRA_roth_reduced_contribution_divisor_head_of_household =
   _IRA_roth_reduced_contribution_divisor_single;
@@ -155,13 +166,15 @@ export const _IRA_roth_get_max_contribution = (
 };
 
 // HSA
-// last updated 2026
-export const maximum_HSA_contribution = 4400;
-export const maximum_HSA_contribution_family = 8750;
+// Source: https://www.irs.gov/pub/irs-drop/rp-26-24.pdf
+// last updated 2027
+export const maximum_HSA_contribution = 4500;
+export const maximum_HSA_contribution_family = 9000;
 export const HSA_catchup_contribution = 1000;
 
 // FSA
-// last updated 2026
-export const maximum_FSA_contribution = 3400;
+// Source: https://www.irs.gov/pub/irs-drop/rp-26-35.pdf
+// last updated 2027
+export const maximum_FSA_contribution = 3500;
 export const maximum_FSA_contribution_dependent_care = 7500;
-export const FSA_carryover_limit = 680;
+export const FSA_carryover_limit = 700;

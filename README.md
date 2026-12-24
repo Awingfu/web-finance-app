@@ -54,7 +54,7 @@ Upon merge to `main` branch, GitHub Actions will autodeploy this site to <https:
     constants.ts        — Tax limits, bracket constants (updated annually)
     helperFunctions.ts  — formatCurrency, formatPercent, downloadCSV, etc.
     types.ts            — Shared TypeScript types
-    retirement_tax_tables.ts        — Tax bracket types + presets (federal_2026, +10yr)
+    retirement_tax_tables.ts        — Tax bracket types + presets (federal, +10yr)
     retirement_income_utils.ts      — Retirement Income Planner simulation
     roth_traditional_utils.ts       — Roth vs Traditional comparison logic
     roth_conversion_ladder_utils.ts — Roth Conversion Ladder simulation
@@ -248,4 +248,3 @@ Setting up prettier and pre-commit hooks [Guide](https://gist.github.com/primary
 
 - [Next.js Documentation](https://nextjs.org/docs) — learn about Next.js features and API
 - [Learn Next.js](https://nextjs.org/learn) — an interactive Next.js tutorial
-

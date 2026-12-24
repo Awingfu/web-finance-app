@@ -5,10 +5,12 @@ import { formatCurrency, formatStateValue } from "../../src/utils";
 import {
   _401k_maximum_contribution_individual as K401_BASE,
   _401k_maximum_contribution_individual_over50 as K401_CATCHUP,
+  _401k_maximum_contribution_individual_60_to_63 as K401_CATCHUP_60_TO_63,
   _IRA_maximum_contribution_individual as IRA_BASE,
   _IRA_maximum_contribution_individual_over50 as IRA_CATCHUP,
   maximum_HSA_contribution as HSA_SINGLE,
   maximum_HSA_contribution_family as HSA_FAMILY,
+  TAX_YEAR,
 } from "../../src/utils/constants";
 import retirementStyles from "../../styles/Retirement.module.scss";
 import shared from "../../styles/shared.module.scss";
@@ -153,6 +155,7 @@ interface MoneyFlowInputs {
   iraContributedThisYear: number;
   k401ContributedThisYear: number;
   age50Plus: boolean;
+  age60To63: boolean; // only applies when age50Plus is on
 }
 
 type StepStatus = "done" | "current" | "future" | "skipped";
@@ -197,6 +200,7 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
     iraContributedThisYear,
     k401ContributedThisYear,
     age50Plus,
+    age60To63,
   } = inputs;
 
   const surplus = monthlyTakeHome - monthlyExpenses;
@@ -204,7 +208,12 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
   const monthsRemaining = Math.max(1, 13 - currentMonth);
 
   const iraLimit = age50Plus ? IRA_CATCHUP : IRA_BASE;
-  const k401Limit = age50Plus ? K401_CATCHUP : K401_BASE;
+  const isHigherCatchup = age50Plus && age60To63;
+  const k401Limit = isHigherCatchup
+    ? K401_CATCHUP_60_TO_63
+    : age50Plus
+      ? K401_CATCHUP
+      : K401_BASE;
   const hsaLimit = hsaCoverage === "family" ? HSA_FAMILY : HSA_SINGLE;
   const efTarget = emergencyFundTargetMonths * monthlyExpenses;
 
@@ -234,10 +243,10 @@ function compute(inputs: MoneyFlowInputs): ComputeResult {
     null,
     `Target: ${formatCurrency(efTarget)} (${emergencyFundTargetMonths} months)`,
     hsaEligible
-      ? `2026 limit: ${formatCurrency(hsaLimit)} (${hsaCoverage})`
+      ? `${TAX_YEAR} limit: ${formatCurrency(hsaLimit)} (${hsaCoverage})`
       : null,
-    `2026 limit: ${formatCurrency(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
-    `2026 limit: ${formatCurrency(k401Limit)}${age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatCurrency(iraLimit)}${age50Plus ? " (50+ catch-up)" : ""}`,
+    `${TAX_YEAR} limit: ${formatCurrency(k401Limit)}${isHigherCatchup ? " (60–63 catch-up)" : age50Plus ? " (50+ catch-up)" : ""}`,
     null,
     null,
   ];
@@ -577,6 +586,7 @@ const DEFAULT_INPUTS: MoneyFlowInputs = {
   iraContributedThisYear: 0,
   k401ContributedThisYear: 0,
   age50Plus: false,
+  age60To63: false,
 };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -632,6 +642,16 @@ export default function MoneyFlow() {
             onChange={(e) => setField("age50Plus", e.target.checked)}
             className="mb-3"
           />
+          {inputs.age50Plus && (
+            <Form.Check
+              type="switch"
+              id="age-60-63"
+              label="I turn 60, 61, 62, or 63 this year (higher 401k catch-up)"
+              checked={inputs.age60To63}
+              onChange={(e) => setField("age60To63", e.target.checked)}
+              className="mb-3"
+            />
+          )}
 
           <div className={shared.threeCol}>
             <div className={shared.col}>

@@ -41,6 +41,7 @@ import {
   getPresetTable,
   getEffectiveIncrementalRate,
   getMarginalRateFromTable,
+  STD_DEDUCTION_SINGLE,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   RetirementTaxTable,
@@ -50,6 +51,8 @@ import type {
 import retirementStyles from "../../styles/Retirement.module.scss";
 import styles from "../../styles/RothConversionLadder.module.scss";
 import shared from "../../styles/shared.module.scss";
+import { getRmdStartAge } from "../../src/utils/retirement_income_utils";
+import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -138,11 +141,13 @@ export default function RothConversionLadder() {
   const [showTable, setShowTable] = useState(false);
 
   // Tax table state
-  const [tablePreset, setTablePreset] = useState<TablePreset>("federal_2026");
+  const [tablePreset, setTablePreset] = useState<TablePreset>("federal");
   const [customRows, setCustomRows] = useState<BracketRow[]>(() =>
-    tableToEditorRows(getPresetTable("federal_2026", "single")),
+    tableToEditorRows(getPresetTable("federal", "single")),
   );
-  const [customStdDeduction, setCustomStdDeduction] = useState("15000");
+  const [customStdDeduction, setCustomStdDeduction] = useState(
+    String(STD_DEDUCTION_SINGLE),
+  );
 
   const setField = <K extends keyof CoreInputs>(key: K, value: CoreInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
@@ -653,9 +658,9 @@ export default function RothConversionLadder() {
                 handlePresetChange(e.target.value as TablePreset)
               }
             >
-              <option value="federal_2026">2026 Federal Brackets</option>
-              <option value="federal_2026_plus10">
-                Higher Taxes — 2026 brackets + 10% on each rate
+              <option value="federal">{TAX_YEAR} Federal Brackets</option>
+              <option value="federal_plus10">
+                Higher Taxes — {TAX_YEAR} brackets + 10% on each rate
               </option>
               <option value="custom">Custom — define your own brackets</option>
             </Form.Select>
@@ -845,7 +850,8 @@ export default function RothConversionLadder() {
                 {formatCurrency(tradBalAtConversionEnd)} remains in the
                 Traditional account after the last conversion at age{" "}
                 {inputs.conversionEndAge}. This balance will continue to grow
-                and will be subject to RMDs at 73. Consider increasing your
+                and will be subject to RMDs at{" "}
+                {getRmdStartAge(inputs.currentAge)}. Consider increasing your
                 annual conversion amount or extending the conversion window to
                 convert more.
               </>

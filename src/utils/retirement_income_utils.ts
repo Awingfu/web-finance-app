@@ -5,23 +5,31 @@
  */
 
 import {
-  BRACKETS_SINGLE_2026,
-  BRACKETS_MFJ_2026,
-  STD_DEDUCTION_SINGLE_2026,
-  STD_DEDUCTION_MFJ_2026,
+  BRACKETS_SINGLE,
+  BRACKETS_MFJ,
+  STD_DEDUCTION_SINGLE,
+  STD_DEDUCTION_MFJ,
+  STD_DEDUCTION_65_EXTRA_SINGLE,
+  STD_DEDUCTION_65_EXTRA_MFJ,
+  SENIOR_DEDUCTION,
+  SENIOR_DEDUCTION_LAST_YEAR,
+  SENIOR_DEDUCTION_PHASE_OUT_RATE,
+  SENIOR_DEDUCTION_PHASE_OUT_START_SINGLE,
+  SENIOR_DEDUCTION_PHASE_OUT_START_MFJ,
   calcLtcgTax,
   type FilingStatus,
 } from "./retirement_tax_tables";
+import { TAX_YEAR } from "./constants";
 
 export type { FilingStatus };
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-export const INCOME_LAST_UPDATED = 2026;
+export const INCOME_LAST_UPDATED = TAX_YEAR;
 
-// 2026 standard deduction — re-exported under the names used in the income planner UI
-export const STANDARD_DEDUCTION_SINGLE = STD_DEDUCTION_SINGLE_2026;
-export const STANDARD_DEDUCTION_MFJ = STD_DEDUCTION_MFJ_2026;
+// Standard deduction — re-exported under the names used in the income planner UI
+export const STANDARD_DEDUCTION_SINGLE = STD_DEDUCTION_SINGLE;
+export const STANDARD_DEDUCTION_MFJ = STD_DEDUCTION_MFJ;
 
 // IRS Uniform Lifetime Table (age → distribution period)
 // Source: IRS Publication 590-B, Table III
@@ -143,14 +151,67 @@ function calcOrdinaryTax(
   filingStatus: FilingStatus,
 ): number {
   if (taxableIncome <= 0) return 0;
-  const brackets =
-    filingStatus === "mfj" ? BRACKETS_MFJ_2026 : BRACKETS_SINGLE_2026;
+  const brackets = filingStatus === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE;
   let tax = 0;
   for (const { min, max, rate } of brackets) {
     if (taxableIncome <= min) break;
     tax += (Math.min(taxableIncome, max) - min) * rate;
   }
   return tax;
+}
+
+/**
+ * Portion of Social Security benefits that is taxable (IRS Pub. 915, Worksheet 1).
+ * Up to 50% is taxable between the two thresholds. Above the second, 85% of the
+ * excess is added on top of the first tier. Never more than 85% of benefits.
+ */
+export function calcTaxableSocialSecurity(
+  ssIncome: number,
+  provisionalIncome: number,
+  filingStatus: FilingStatus,
+): number {
+  const [base, upper] =
+    filingStatus === "mfj" ? [32000, 44000] : [25000, 34000];
+  const firstTier = Math.min(
+    ssIncome * 0.5,
+    Math.max(0, Math.min(provisionalIncome, upper) - base) * 0.5,
+  );
+  const secondTier = Math.max(0, provisionalIncome - upper) * 0.85;
+  return Math.min(ssIncome * 0.85, firstTier + secondTier);
+}
+
+/**
+ * Total deduction for a year: the standard deduction, plus the extra amount and the
+ * temporary senior deduction from age 65. For joint filers, both spouses are assumed
+ * to be the same age because the planner only asks for one.
+ */
+export function calcDeduction(
+  age: number,
+  year: number,
+  adjustedGrossIncome: number,
+  filingStatus: FilingStatus,
+): number {
+  const isMfj = filingStatus === "mfj";
+  const standard = isMfj ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE;
+  if (age < 65) return standard;
+
+  const people = isMfj ? 2 : 1;
+  const extra = isMfj
+    ? STD_DEDUCTION_65_EXTRA_MFJ
+    : STD_DEDUCTION_65_EXTRA_SINGLE;
+  const phaseOutStart = isMfj
+    ? SENIOR_DEDUCTION_PHASE_OUT_START_MFJ
+    : SENIOR_DEDUCTION_PHASE_OUT_START_SINGLE;
+  const senior =
+    year > SENIOR_DEDUCTION_LAST_YEAR
+      ? 0
+      : Math.max(
+          0,
+          SENIOR_DEDUCTION -
+            Math.max(0, adjustedGrossIncome - phaseOutStart) *
+              SENIOR_DEDUCTION_PHASE_OUT_RATE,
+        );
+  return standard + people * (extra + senior);
 }
 
 /**
@@ -166,10 +227,9 @@ function calcAnnualTax(
   pensionIncome: number,
   otherIncome: number,
   filingStatus: FilingStatus,
+  age: number,
+  year: number,
 ): number {
-  const deduction =
-    filingStatus === "mfj" ? STD_DEDUCTION_MFJ_2026 : STD_DEDUCTION_SINGLE_2026;
-
   // SS taxable portion: provisional income = AGI (ex-SS) + SS/2
   // Pension and other ordinary income contribute to provisional income per IRS rules
   const provisionalIncome =
@@ -178,22 +238,22 @@ function calcAnnualTax(
     pensionIncome +
     otherIncome +
     ssIncome / 2;
-  let ssTaxable = 0;
-  if (provisionalIncome > 34000 && filingStatus === "single") {
-    ssTaxable = Math.min(ssIncome * 0.85, (provisionalIncome - 34000) * 0.85);
-  } else if (provisionalIncome > 25000 && filingStatus === "single") {
-    ssTaxable = Math.min(ssIncome * 0.5, (provisionalIncome - 25000) * 0.5);
-  } else if (provisionalIncome > 44000 && filingStatus === "mfj") {
-    ssTaxable = Math.min(ssIncome * 0.85, (provisionalIncome - 44000) * 0.85);
-  } else if (provisionalIncome > 32000 && filingStatus === "mfj") {
-    ssTaxable = Math.min(ssIncome * 0.5, (provisionalIncome - 32000) * 0.5);
-  }
-
-  // Ordinary income = 401k + taxable SS + pension + other, less standard deduction
-  const ordinaryIncome = Math.max(
-    0,
-    withdrawal401k + ssTaxable + pensionIncome + otherIncome - deduction,
+  const ssTaxable = calcTaxableSocialSecurity(
+    ssIncome,
+    provisionalIncome,
+    filingStatus,
   );
+
+  // Ordinary income = 401k + taxable SS + pension + other, less deductions
+  const grossOrdinary =
+    withdrawal401k + ssTaxable + pensionIncome + otherIncome;
+  const deduction = calcDeduction(
+    age,
+    year,
+    grossOrdinary + brokerageGains,
+    filingStatus,
+  );
+  const ordinaryIncome = Math.max(0, grossOrdinary - deduction);
 
   const ordinaryTax = calcOrdinaryTax(ordinaryIncome, filingStatus);
   const ltcgTax = calcLtcgTax(brokerageGains, ordinaryIncome, filingStatus);
@@ -218,8 +278,16 @@ function calcEarlyWithdrawalPenalty(
 
 // ─── RMD helper ───────────────────────────────────────────────────────────────
 
-function getRmd(age: number, balance401k: number): number {
-  if (age < 73) return 0;
+/**
+ * Age at which RMDs start: 75 for people born in 1960 or later, otherwise 73.
+ * Uses the age the person reaches during TAX_YEAR to work out their birth year.
+ */
+export function getRmdStartAge(currentAge: number): number {
+  return TAX_YEAR - currentAge >= 1960 ? 75 : 73;
+}
+
+function getRmd(age: number, balance401k: number, rmdStartAge: number): number {
+  if (age < rmdStartAge) return 0;
   const clampedAge = Math.min(age, 120);
   const distributionPeriod = RMD_TABLE[clampedAge] ?? 2.0;
   return balance401k / distributionPeriod;
@@ -250,6 +318,7 @@ function runSimulation(inputs: RetirementIncomeInputs): YearlyRow[] {
   let balanceRoth = inputs.balanceRoth;
   let balanceCash = inputs.balanceCash;
 
+  const rmdStartAge = getRmdStartAge(currentAge);
   const rows: YearlyRow[] = [];
 
   for (let age = currentAge; age <= lifeExpectancyAge; age++) {
@@ -276,7 +345,10 @@ function runSimulation(inputs: RetirementIncomeInputs): YearlyRow[] {
     const otherIncome = otherAnnualIncome;
 
     // 4. RMD from 401k (mandatory)
-    const rmdAmount = Math.min(getRmd(age, balance401k), balance401k);
+    const rmdAmount = Math.min(
+      getRmd(age, balance401k, rmdStartAge),
+      balance401k,
+    );
 
     // 5. Determine target income based on strategy
     let targetIncome: number;
@@ -350,6 +422,8 @@ function runSimulation(inputs: RetirementIncomeInputs): YearlyRow[] {
       pensionIncome,
       otherIncome,
       filingStatus,
+      age,
+      TAX_YEAR + yearIdx,
     );
 
     // 9. Early withdrawal penalty (before age 60)

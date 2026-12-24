@@ -43,6 +43,7 @@ import {
   getPresetTable,
   getEffectiveIncrementalRate,
   getMarginalRateFromTable,
+  STD_DEDUCTION_SINGLE,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   RetirementTaxTable,
@@ -52,6 +53,11 @@ import type {
 import retirementStyles from "../../styles/Retirement.module.scss";
 import styles from "../../styles/RothVsTraditional.module.scss";
 import shared from "../../styles/shared.module.scss";
+import {
+  TAX_YEAR,
+  _401k_maximum_contribution_individual,
+  _401k_maximum_contribution_individual_over50,
+} from "../../src/utils/constants";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -120,7 +126,7 @@ const DEFAULT_INPUTS: CoreInputs = {
   currentAge: 30,
   retirementAge: 65,
   lifeExpectancyAge: 90,
-  annualContribution: 24500,
+  annualContribution: _401k_maximum_contribution_individual,
   currentIncome: 100000,
   filingStatus: "single",
   growthRate: 0.07,
@@ -138,11 +144,13 @@ export default function RothVsTraditional() {
   const [equalNetMode, setEqualNetMode] = useState(false);
 
   // Tax table state
-  const [tablePreset, setTablePreset] = useState<TablePreset>("federal_2026");
+  const [tablePreset, setTablePreset] = useState<TablePreset>("federal");
   const [customRows, setCustomRows] = useState<BracketRow[]>(() =>
-    tableToEditorRows(getPresetTable("federal_2026", "single")),
+    tableToEditorRows(getPresetTable("federal", "single")),
   );
-  const [customStdDeduction, setCustomStdDeduction] = useState("15000");
+  const [customStdDeduction, setCustomStdDeduction] = useState(
+    String(STD_DEDUCTION_SINGLE),
+  );
 
   const setField = <K extends keyof CoreInputs>(key: K, value: CoreInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
@@ -410,7 +418,7 @@ export default function RothVsTraditional() {
 
           <Form.Label>Annual 401k Contribution</Form.Label>
           <TooltipOnHover
-            text="The dollar amount you contribute each year to your 401k. The 2026 employee limit is $24,500 ($32,500 if age 50+)."
+            text={`The dollar amount you contribute each year to your 401k. The ${TAX_YEAR} employee limit is ${formatCurrency(_401k_maximum_contribution_individual)} (${formatCurrency(_401k_maximum_contribution_individual_over50)} if age 50+).`}
             nest={
               <InputGroup className="mb-3 w-100">
                 <InputGroup.Text>$</InputGroup.Text>
@@ -601,9 +609,9 @@ export default function RothVsTraditional() {
                 handlePresetChange(e.target.value as TablePreset)
               }
             >
-              <option value="federal_2026">2026 Federal Brackets</option>
-              <option value="federal_2026_plus10">
-                Higher Taxes — 2026 brackets + 10% on each rate
+              <option value="federal">{TAX_YEAR} Federal Brackets</option>
+              <option value="federal_plus10">
+                Higher Taxes — {TAX_YEAR} brackets + 10% on each rate
               </option>
               <option value="custom">Custom — define your own brackets</option>
             </Form.Select>

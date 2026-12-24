@@ -1,14 +1,15 @@
 /**
  * This file contains local (city/county) withholding tax data.
- * Two types:
+ * Three types:
  *   - flat: a flat rate applied to annual taxable income
+ *   - threshold: extra rates on annual taxable income above a cutoff
  *   - bracket: per-paycheck bracket tables (like federal/NYC withholding)
  *
  * To add a new locality: add an entry to LOCAL_TAXES and it will
  * automatically appear in the UI when the matching state is selected.
  * Source: https://taxfoundation.org/research/all/state/local-income-taxes-2023/
  */
-import { PAY_SCHEDULE } from "./constants";
+import { PAY_SCHEDULE, TAX_CLASSES } from "./constants";
 
 interface LocalTaxBase {
   name: string;
@@ -28,20 +29,26 @@ interface LocalTaxBrackets extends LocalTaxBase {
   monthly: number[][];
 }
 
-export type LocalTax = LocalTaxFlat | LocalTaxBrackets;
+interface LocalTaxThreshold extends LocalTaxBase {
+  type: "threshold";
+  // Each tier adds its rate on income above the cutoff, so tiers stack
+  tiers: { rate: number; single: number; joint: number }[];
+}
+
+export type LocalTax = LocalTaxFlat | LocalTaxBrackets | LocalTaxThreshold;
 
 // Map of local tax key → LocalTax data
 // Keys are used as stable identifiers in paycheck state
 export const LOCAL_TAXES: Record<string, LocalTax> = {
-  // New York City — Table II, 2026
-  // Source: https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nyc.pdf
+  // New York City — Table II, 2027
+  // Source: https://www.tax.ny.gov/forms/publications/wt/nys50-t-nyc.htm
   // Same table for single and married. Format: [min, max, cumulative, rate] per paycheck.
   NYC: {
     name: "New York City",
     stateAbbreviation: "NY",
     type: "bracket",
     tooltip:
-      "NYC residents pay an additional local income tax. Uses official NYC withholding tables (Table II, 2026).",
+      "NYC residents pay an additional local income tax. Uses official NYC withholding tables (Table II, 2027).",
     biweekly: [
       [0, 308, 0, 0.0205],
       [308, 334, 6.31, 0.028],
@@ -68,40 +75,33 @@ export const LOCAL_TAXES: Record<string, LocalTax> = {
     ],
   },
 
-  // Indianapolis / Marion County, Indiana — 2026
+  // Indianapolis / Marion County, Indiana — 2027
   INDIANAPOLIS: {
     name: "Indianapolis",
     stateAbbreviation: "IN",
     type: "flat",
-    rate: 0.03,
-    tooltip: "Marion County / Indianapolis local income tax (3%, 2026).",
+    // source: https://www.in.gov/dor/files/dn01.pdf
+    rate: 0.0202,
+    tooltip: "Marion County / Indianapolis local income tax (2.02%, 2027).",
   },
 
-  // Detroit, Michigan — 2026
+  // Detroit, Michigan — 2027
   DETROIT: {
     name: "Detroit",
     stateAbbreviation: "MI",
     type: "flat",
     rate: 0.024,
     tooltip:
-      "Detroit city income tax (2.4% for residents, 1.2% for non-residents, 2026). Uses resident rate.",
+      "Detroit city income tax (2.4% for residents, 1.2% for non-residents, 2027). Uses resident rate.",
   },
 
-  // St. Louis, Missouri — 2026
+  // St. Louis, Missouri — 2027
   STL_KC: {
     name: "St. Louis/Kansas City",
     stateAbbreviation: "MO",
     type: "flat",
     rate: 0.01,
-    tooltip: "St. Louis city income tax (1%, 2026).",
-  },
-
-  NEWARK: {
-    name: "Newark",
-    stateAbbreviation: "NJ",
-    type: "flat",
-    rate: 0.01,
-    tooltip: "Newark city income tax (1%, 2026).",
+    tooltip: "St. Louis city income tax (1%, 2027).",
   },
 
   CINCINNATI: {
@@ -109,7 +109,7 @@ export const LOCAL_TAXES: Record<string, LocalTax> = {
     stateAbbreviation: "OH",
     type: "flat",
     rate: 0.018,
-    tooltip: "Cincinnati city income tax (1.8%, 2026).",
+    tooltip: "Cincinnati city income tax (1.8%, 2027).",
   },
 
   COLUMBUS: {
@@ -117,25 +117,31 @@ export const LOCAL_TAXES: Record<string, LocalTax> = {
     stateAbbreviation: "OH",
     type: "flat",
     rate: 0.025,
-    tooltip: "Columbus city income tax (2.5%, 2026).",
+    tooltip: "Columbus city income tax (2.5%, 2027).",
   },
 
   PORTLAND: {
     name: "Portland",
     stateAbbreviation: "OR",
-    type: "flat",
-    rate: 0.04,
+    type: "threshold",
+    // sources: https://www.portland.gov/revenue/personal-tax
+    //          https://www.multco.us/finance/preschool-all-personal-income-tax
+    tiers: [
+      { rate: 0.01, single: 132000, joint: 211000 }, // Metro Supportive Housing
+      { rate: 0.015, single: 125000, joint: 200000 }, // Multnomah Preschool for All
+      { rate: 0.015, single: 250000, joint: 400000 }, // Preschool for All, upper tier
+    ],
     tooltip:
-      "Portland city income tax is net 4% (1% regional and 3% county, 2026).",
+      "Metro Supportive Housing (1% above $132,000 single / $211,000 joint) plus Multnomah County Preschool for All (1.5% above $125,000 / $200,000, 3% above $250,000 / $400,000), 2027.",
   },
 
   PHILADELPHIA: {
     name: "Philadelphia",
     stateAbbreviation: "PA",
     type: "flat",
-    rate: 0.0374,
+    rate: 0.03735,
     tooltip:
-      "Philadelphia city income tax (3.74% for residents, 3.43% for non-residents, 2025). Uses resident rate.",
+      "Philadelphia city income tax (3.735% for residents, 3.425% for non-residents, through June 30, 2027). Uses resident rate.",
   },
 };
 
@@ -166,6 +172,16 @@ function getBrackets(
   }
 }
 
+// Oregon treats head of household as joint for these taxes
+const getTierCutoff = (
+  tier: LocalTaxThreshold["tiers"][number],
+  taxClass: TAX_CLASSES,
+): number =>
+  taxClass === TAX_CLASSES.MARRIED_FILING_JOINTLY ||
+  taxClass === TAX_CLASSES.HEAD_OF_HOUSEHOLD
+    ? tier.joint
+    : tier.single;
+
 /**
  * Returns per-paycheck and annual withholding for a local tax.
  * Flat taxes use annual taxable income; bracket taxes use per-paycheck taxable wage.
@@ -176,12 +192,23 @@ export const getLocalWithholding = (
   taxableAnnualIncome: number,
   payPeriod: PAY_SCHEDULE,
   periodsPerYear: number,
+  taxClass: TAX_CLASSES,
 ): { paycheck: number; annual: number } => {
   const tax = LOCAL_TAXES[key];
   if (!tax) return { paycheck: 0, annual: 0 };
 
   if (tax.type === "flat") {
     const annual = taxableAnnualIncome * tax.rate;
+    return { paycheck: annual / periodsPerYear, annual };
+  }
+  if (tax.type === "threshold") {
+    const annual = tax.tiers.reduce(
+      (sum, tier) =>
+        sum +
+        Math.max(0, taxableAnnualIncome - getTierCutoff(tier, taxClass)) *
+          tier.rate,
+      0,
+    );
     return { paycheck: annual / periodsPerYear, annual };
   }
 
@@ -206,11 +233,18 @@ export const getLocalWithholding = (
 export const getLocalMarginalRate = (
   key: string,
   taxableWagePerPaycheck: number,
+  taxableAnnualIncome: number,
   payPeriod: PAY_SCHEDULE,
+  taxClass: TAX_CLASSES,
 ): number => {
   const tax = LOCAL_TAXES[key];
   if (!tax) return 0;
   if (tax.type === "flat") return tax.rate;
+  if (tax.type === "threshold") {
+    return tax.tiers
+      .filter((tier) => taxableAnnualIncome > getTierCutoff(tier, taxClass))
+      .reduce((sum, tier) => sum + tier.rate, 0);
+  }
 
   const brackets = getBrackets(tax, payPeriod);
   let row = 0;
