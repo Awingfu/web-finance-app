@@ -1,19 +1,89 @@
+// ── Theme ─────────────────────────────────────────────────────────────────────
+// Bootstrap settings. Anything not set here keeps Bootstrap's default.
+
+$primary: #0b6b50;
+$secondary: #4d5f57;
+$success: #0b6b50;
+$info: #2f6fc4;
+$warning: #e0862a;
+$danger: #b3261e;
+
+$body-color: #13241d;
+$body-secondary-color: #4d5f57;
+$body-secondary-bg: #eef3f0;
+$body-tertiary-bg: #f5f8f6;
+$border-color: #d5ded9;
+
+$body-color-dark: #eaf1ed;
+$body-bg-dark: #101815;
+$body-secondary-color-dark: #a9bab2;
+$body-secondary-bg-dark: #1d2a24;
+$body-tertiary-bg-dark: #18231e;
+$border-color-dark: #2f3f38;
+
+// --font-sans is set in pages/_app.tsx
+$font-family-sans-serif: var(--font-sans), system-ui, sans-serif;
+$headings-font-weight: 600;
+$border-radius: 0.5rem;
+$border-radius-sm: 0.375rem;
+
+$input-border-color: var(--input-border);
+$input-padding-y: 0.55rem;
+$input-padding-x: 0.875rem;
+$form-label-font-weight: 600;
+$btn-font-weight: 600;
+$dropdown-link-active-bg: $primary;
+
+@import "bootstrap";
+
+:root {
+  --input-border: #b9c7c0;
+  --accent-contrast: #fff; // text on top of --bs-primary
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --input-border: #4b6057;
+  --accent-contrast: #08251b;
+
+  // The light-mode green is too dark to read on a dark page
+  --bs-primary: #6fd6ae;
+  --bs-primary-rgb: 111, 214, 174;
+  --bs-focus-ring-color: rgba(111, 214, 174, 0.35);
+
+  .btn-primary {
+    --bs-btn-color: var(--accent-contrast);
+    --bs-btn-bg: var(--bs-primary);
+    --bs-btn-border-color: var(--bs-primary);
+    --bs-btn-hover-color: var(--accent-contrast);
+    --bs-btn-hover-bg: #8be0c0;
+    --bs-btn-hover-border-color: #8be0c0;
+    --bs-btn-active-color: var(--accent-contrast);
+    --bs-btn-active-bg: #8be0c0;
+    --bs-btn-active-border-color: #8be0c0;
+    --bs-btn-disabled-color: var(--accent-contrast);
+    --bs-btn-disabled-bg: var(--bs-primary);
+    --bs-btn-disabled-border-color: var(--bs-primary);
+  }
+
+  .dropdown-menu {
+    --bs-dropdown-link-active-bg: var(--bs-primary);
+    --bs-dropdown-link-active-color: var(--accent-contrast);
+  }
+
+  .form-range::-webkit-slider-thumb {
+    background-color: var(--bs-primary);
+  }
+
+  .form-range::-moz-range-thumb {
+    background-color: var(--bs-primary);
+  }
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
 html,
 body {
-  padding: 0;
-  margin: 0;
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    Segoe UI,
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    Fira Sans,
-    Droid Sans,
-    Helvetica Neue,
-    sans-serif;
   overflow-x: hidden;
 }
 
@@ -22,93 +92,153 @@ a {
   text-decoration: none;
 }
 
-* {
-  box-sizing: border-box;
+h1 {
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline-color: var(--bs-primary);
+}
+
+// ── Outlined buttons ──────────────────────────────────────────────────────────
+
+.btn-outline-primary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-primary);
+  --bs-btn-border-color: var(--input-border);
+  --bs-btn-hover-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-color: var(--accent-contrast);
+  --bs-btn-active-bg: var(--bs-primary);
+  --bs-btn-active-border-color: var(--bs-primary);
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-disabled-border-color: var(--bs-border-color);
+}
+
+// Dropdown buttons sit among form fields, so they look like one
+.btn-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-bg: var(--bs-secondary-bg);
+  --bs-btn-border-color: var(--input-border);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-primary);
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-disabled-bg: var(--bs-secondary-bg);
+  --bs-btn-disabled-border-color: var(--bs-border-color);
+}
+
+// ── Option switches (ToggleButtonGroup) ───────────────────────────────────────
+
+.btn-group {
+  gap: 4px;
+  padding: 4px;
+  background: var(--bs-secondary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+
+  > .btn {
+    --bs-btn-color: var(--bs-secondary-color);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-active-color: var(--bs-primary);
+    --bs-btn-active-bg: var(--bs-body-bg);
+
+    border-color: transparent !important;
+    // Bootstrap squares off inner corners and overlaps borders in groups
+    border-radius: 7px !important;
+    margin-left: 0 !important;
+  }
+
+  > .btn-check:checked + .btn {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+
+  > .btn-check:focus-visible + .btn {
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+  }
+}
+
+// ── Form fields ───────────────────────────────────────────────────────────────
+
+.form-check-input:checked {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+[data-bs-theme="dark"] .form-check-input:checked[type="checkbox"] {
+  --bs-form-check-bg-image: #{escape-svg(
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path fill='none' stroke='#08251b' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/></svg>")
+    )};
+}
+
+// Units such as $ and % sit inside the field instead of in their own grey box
+.input-group {
+  border-radius: var(--bs-border-radius);
+
+  .input-group-text {
+    background: var(--bs-body-bg);
+    border-color: var(--input-border);
+    color: var(--bs-secondary-color);
+
+    &:first-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    &:last-child {
+      border-left: 0;
+      padding-left: 0;
+    }
+  }
+
+  &:has(.form-control:disabled) .input-group-text {
+    background: var(--bs-secondary-bg);
+  }
+
+  .form-control:not(:first-child) {
+    border-left: 0;
+    padding-left: 0.5rem;
+  }
+
+  .form-control:not(:last-child) {
+    border-right: 0;
+  }
+
+  .form-control:focus {
+    border-color: var(--input-border);
+    box-shadow: none;
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+  }
 }
 
 .dropdown-menu {
-  max-height: 200px;
+  max-height: 60vh;
   overflow-y: auto;
 }
 
+// ── Tables ────────────────────────────────────────────────────────────────────
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 thead tr {
-  border-bottom: 2px solid currentColor;
+  border-bottom: 1px solid var(--input-border);
 }
 
-tr > th:not(:first-child) {
-  text-align: right;
-}
-
+tr > th:not(:first-child),
 tr > td:not(:first-child) {
   text-align: right;
 }
 
 tfoot {
   font-weight: bold;
-}
-
-footer {
-  display: flex;
-  flex: 1;
-  padding: 1rem 0;
-  border-top: 1px solid #eaeaea;
-  justify-content: center;
-  align-items: center;
-}
-
-[data-bs-theme="dark"] footer {
-  border-top-color: rgba(255, 255, 255, 0.15);
-}
-
-footer p {
-  margin: 0;
-}
-
-$primary: #06a77d;
-$secondary: #052f5f;
-$danger: red;
-
-$theme-colors: (
-  primary: $primary,
-  secondary: $secondary,
-  danger: $danger,
-);
-
-@import "bootstrap";
-
-.form-check-input:checked {
-  border-color: $secondary;
-  background-color: $secondary;
-}
-
-@media (max-width: 1079px) {
-  .navbar-brand {
-    margin: 0;
-  }
-}
-
-// ── Dark mode button fixes ────────────────────────────────────────────────────
-// $secondary (#052f5f) is near-black, so outline-secondary border/text is
-// invisible against Bootstrap's dark background. Override the unselected state
-// to use a white/translucent appearance. Active (selected) state is untouched.
-[data-bs-theme="dark"] {
-  .btn-outline-secondary {
-    --bs-btn-color: rgba(255, 255, 255, 0.75);
-    --bs-btn-border-color: rgba(255, 255, 255, 0.35);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: rgba(255, 255, 255, 0.1);
-    --bs-btn-hover-border-color: rgba(255, 255, 255, 0.55);
-    --bs-btn-disabled-color: rgba(255, 255, 255, 0.3);
-    --bs-btn-disabled-border-color: rgba(255, 255, 255, 0.15);
-  }
-
-  // $primary (#06a77d) is ~L40%, giving only ~2.6:1 contrast on dark backgrounds
-  // (Bootstrap dark bg is ~#212529, L12%). Lighten the unselected state to a
-  // brighter green that clears 4.5:1. Active (selected fill) state is untouched.
-  .btn-outline-primary {
-    --bs-btn-color: #2ecc71;
-    --bs-btn-border-color: #2ecc71;
-    --bs-btn-disabled-color: rgba(46, 204, 113, 0.4);
-    --bs-btn-disabled-border-color: rgba(46, 204, 113, 0.25);
-  }
 }

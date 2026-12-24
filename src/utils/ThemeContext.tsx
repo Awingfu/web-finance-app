@@ -49,16 +49,13 @@ export function useTheme() {
 }
 
 export function useChartTooltipProps() {
-  const { theme } = useTheme();
-  const dark = theme === "dark";
   return {
-    contentStyle: dark
-      ? {
-          backgroundColor: "#2a2a2a",
-          border: "1px solid #555",
-          color: "#e0e0e0",
-        }
-      : { backgroundColor: "#fff", border: "1px solid #ccc", color: "#333" },
-    labelStyle: dark ? { color: "#e0e0e0" } : { color: "#333" },
+    contentStyle: {
+      backgroundColor: "var(--bs-body-bg)",
+      border: "1px solid var(--bs-border-color)",
+      borderRadius: "var(--bs-border-radius)",
+      color: "var(--bs-body-color)",
+    },
+    labelStyle: { color: "var(--bs-body-color)" },
   };
 }
