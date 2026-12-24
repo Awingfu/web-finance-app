@@ -8,6 +8,8 @@ import {
   _401k_maximum_contribution_individual,
   _401k_catchup,
   _401k_maximum_contribution_individual_over50,
+  _401k_catchup_60_to_63,
+  _401k_maximum_contribution_individual_60_to_63,
   _401k_maximum_contribution_total,
   _IRA_maximum_contribution_individual,
   _IRA_catchup,
@@ -550,7 +552,8 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
         `(${formatCurrency(total401k_annual)}/year) exceed the ` +
         `${_401k_numbers_last_updated} elective deferral limit of ` +
         `${formatCurrency(_401k_maximum_contribution_individual)}` +
-        ` (${formatCurrency(_401k_maximum_contribution_individual_over50)} if 50 or older).`,
+        ` (${formatCurrency(_401k_maximum_contribution_individual_over50)} if 50 or older,` +
+        ` ${formatCurrency(_401k_maximum_contribution_individual_60_to_63)} if 60 to 63).`,
     );
   }
 
@@ -560,7 +563,8 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
         `(${formatCurrency(totalAll401k_annual)}/year) exceed the ` +
         `${_401k_numbers_last_updated} annual additions limit of ` +
         `${formatCurrency(_401k_maximum_contribution_total)}` +
-        ` (${formatCurrency(_401k_maximum_contribution_total + _401k_catchup)} if 50 or older).` +
+        ` (${formatCurrency(_401k_maximum_contribution_total + _401k_catchup)} if 50 or older,` +
+        ` ${formatCurrency(_401k_maximum_contribution_total + _401k_catchup_60_to_63)} if 60 to 63).` +
         ` Note: this limit also includes any employer contributions.`,
     );
   }

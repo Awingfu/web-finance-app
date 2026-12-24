@@ -75,6 +75,12 @@ export const _401k_maximum_contribution_individual = 25500;
 export const _401k_catchup = 8500;
 export const _401k_maximum_contribution_individual_over50 =
   _401k_maximum_contribution_individual + _401k_catchup;
+// Higher catch-up for people who turn 60, 61, 62, or 63 during the year. Replaces _401k_catchup.
+export const _401k_catchup_60_to_63 = 11750;
+export const _401k_maximum_contribution_individual_60_to_63 =
+  _401k_maximum_contribution_individual + _401k_catchup_60_to_63;
+// Above this much in prior-year wages from the same employer, catch-ups must be Roth
+export const _401k_roth_catchup_wage_threshold = 155000;
 export const _401k_maximum_contribution_total = 75000;
 
 // IRA

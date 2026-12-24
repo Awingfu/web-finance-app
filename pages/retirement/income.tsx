@@ -39,6 +39,7 @@ import {
   STANDARD_DEDUCTION_SINGLE,
   STANDARD_DEDUCTION_MFJ,
   EARLY_WITHDRAWAL_PENALTY_AGE,
+  getRmdStartAge,
 } from "../../src/utils/retirement_income_utils";
 import styles from "../../styles/Retirement.module.scss";
 import incomeStyles from "../../styles/RetirementIncome.module.scss";
@@ -162,6 +163,8 @@ function RetirementIncome() {
   const summary = useMemo(() => summarizeSimulation(rows), [rows]);
 
   const hasEarlyWithdrawal = inputs.currentAge < EARLY_WITHDRAWAL_PENALTY_AGE;
+
+  const rmdStartAge = getRmdStartAge(inputs.currentAge);
 
   const deduction =
     inputs.filingStatus === "mfj"
@@ -775,7 +778,7 @@ function RetirementIncome() {
                   </span>
                   <div className={incomeStyles.accountSectionSubtitle}>
                     RMDs (required minimum distributions) are enforced starting
-                    at age 73
+                    at age {rmdStartAge}
                   </div>
                 </div>
                 <button
@@ -788,7 +791,7 @@ function RetirementIncome() {
                 </button>
               </div>
               <TooltipOnHover
-                text="Pre-tax balance. Withdrawals are taxed as ordinary income. RMDs start at age 73."
+                text={`Pre-tax balance. Withdrawals are taxed as ordinary income. RMDs start at age ${rmdStartAge}.`}
                 nest={
                   <InputGroup className="mb-2 w-100">
                     <InputGroup.Text>$</InputGroup.Text>
@@ -844,7 +847,11 @@ function RetirementIncome() {
           <Alert variant="info" className="mt-2">
             <small>
               Using {INCOME_LAST_UPDATED} federal brackets. Standard deduction:{" "}
-              {formatCurrency(deduction)}. State taxes not included.
+              {formatCurrency(deduction)}, plus the extra deductions for age 65
+              and older
+              {inputs.filingStatus === "mfj" &&
+                " (assumes you are both the same age)"}
+              . State taxes not included.
             </small>
           </Alert>
 
