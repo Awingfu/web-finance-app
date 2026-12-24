@@ -1,15 +1,26 @@
-import { useState, ChangeEvent, SetStateAction } from "react";
+import { useState } from "react";
 import {
+  Alert,
   Button,
   Form,
   Table,
-  InputGroup,
-  DropdownButton,
-  Dropdown,
-  Alert,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "react-bootstrap";
+import layout from "../styles/Retirement.module.scss";
+import shared from "../styles/shared.module.scss";
 import styles from "../styles/Paycheck.module.scss";
-import { Header, Footer, TooltipOnHover } from "../src/components";
+import {
+  Footer,
+  FormRow,
+  FormRows,
+  Header,
+  NumberField,
+  PhoneCollapse,
+  ResultHeadline,
+  SplitBar,
+  TooltipOnHover,
+} from "../src/components";
 import {
   TAX_CLASSES,
   FREQUENCIES,
@@ -20,11 +31,16 @@ import {
   US_STATES_MAP,
   downloadCSV,
   formatCurrency,
-  formatStateValue,
   LOCAL_TAXES,
 } from "../src/utils";
+import { CHART } from "../src/utils/chartColors";
 import { PAYROLL_LAST_UPDATED } from "../src/utils/withholdings_federal";
-import { computePaycheck, formatTaxRate } from "../src/utils/paycheck_utils";
+import {
+  computePaycheck,
+  convertAnnualAmountToPaySchedule,
+  formatTaxRate,
+  splitPaycheck,
+} from "../src/utils/paycheck_utils";
 
 /**
  * TODO:
@@ -32,6 +48,60 @@ import { computePaycheck, formatTaxRate } from "../src/utils/paycheck_utils";
  *  - multiple states
  * 2. save info to local storage + clear data button -> so we don't lose data on refresh
  */
+
+const PAY_SCHEDULE_TEXT: Partial<Record<PAY_SCHEDULE, string>> = {
+  [PAY_SCHEDULE.BIWEEKLY]: "every two weeks",
+  [PAY_SCHEDULE.SEMIMONTHLY]: "twice a month",
+  [PAY_SCHEDULE.MONTHLY]: "every month",
+};
+
+const frequencyLabel = (frequency: FREQUENCIES) =>
+  frequency === FREQUENCIES.ANNUM ? "Year" : frequency;
+
+const percentOfPay = (...percents: number[]) => {
+  const total = percents.reduce((sum, percent) => sum + percent, 0);
+  return total > 0 ? `${total}% of pay` : "Not set";
+};
+
+/** 0.062 as "6.2%", without the trailing zeros formatTaxRate keeps */
+const shortRate = (rate: number) => `${parseFloat(formatTaxRate(rate))}%`;
+
+const describeRates = (rates: { marginal: number; effective: number }) => {
+  const marginal = shortRate(rates.marginal);
+  const effective = shortRate(rates.effective);
+  return marginal === effective
+    ? marginal
+    : `${marginal} marginal, ${effective} effective`;
+};
+
+const taxColor = (name: string) => {
+  if (name.startsWith("Federal")) return CHART.orange;
+  if (name.startsWith("Social Security")) return CHART.blue;
+  if (name.startsWith("Medicare")) return CHART.pink;
+  return CHART.gold;
+};
+
+interface AmountRowProps {
+  name: string;
+  annual: number;
+  paycheck: number;
+  color?: string;
+  note?: string;
+}
+
+const AmountRow = ({ name, annual, paycheck, color, note }: AmountRowProps) => (
+  <tr>
+    <th scope="row">
+      {color && <span className={styles.dot} style={{ background: color }} />}
+      <span>
+        {name}
+        {note && <small>{note}</small>}
+      </span>
+    </th>
+    <td>{formatCurrency(annual)}</td>
+    <td>{formatCurrency(paycheck)}</td>
+  </tr>
+);
 
 function Paycheck() {
   // Form States
@@ -107,108 +177,74 @@ function Paycheck() {
     otherPostTaxContributionFrequency,
   });
 
-  // JSX alerts constructed from results data
-  const stateTaxInvalidAlert = results.stateIsUnknown ? (
-    <Alert className="mb-3" variant="danger">
-      {US_STATES_MAP[usState].name} State Tax Withholding has not been defined!
-      Assuming $0.
-    </Alert>
-  ) : (
-    <></>
+  // Deductions entered as a dollar amount per paycheck, month, and so on
+  const otherDeductions = [
+    {
+      id: "medical",
+      label: "Medical insurance",
+      amount: medicalContribution,
+      setAmount: changeMedicalContribution,
+      frequency: medicalContributionFrequency,
+      setFrequency: changeMedicalContributionFrequency,
+    },
+    {
+      id: "commuter",
+      label: "Commuter benefits",
+      amount: commuterContribution,
+      setAmount: changeCommuterContribution,
+      frequency: commuterContributionFrequency,
+      setFrequency: changeCommuterContributionFrequency,
+    },
+    {
+      id: "hsa",
+      label: "HSA or FSA",
+      amount: hsaContribution,
+      setAmount: changeHSAContribution,
+      frequency: hsaContributionFrequency,
+      setFrequency: changeHSAContributionFrequency,
+    },
+    {
+      id: "other-pre-tax",
+      label: "Other, before tax",
+      amount: otherPreTaxContribution,
+      setAmount: changeOtherPreTaxContribution,
+      frequency: otherPreTaxContributionFrequency,
+      setFrequency: changeOtherPreTaxContributionFrequency,
+    },
+    {
+      id: "other-post-tax",
+      label: "Other, after tax",
+      amount: otherPostTaxContribution,
+      setAmount: changeOtherPostTaxContribution,
+      frequency: otherPostTaxContributionFrequency,
+      setFrequency: changeOtherPostTaxContributionFrequency,
+    },
+  ];
+  const otherDeductionCount = otherDeductions.filter(
+    (deduction) => deduction.amount > 0,
+  ).length;
+
+  const nonZeroRows = (map: Record<string, unknown[]>) =>
+    Object.keys(map).filter((key) => map[key][0] !== 0);
+  const preTaxRows = nonZeroRows(results.preTaxTableMap);
+  const taxRows = nonZeroRows(results.taxTableMap);
+  const postTaxRows = nonZeroRows(results.postTaxTableMap);
+  const hasDeductions = preTaxRows.length + postTaxRows.length > 0;
+
+  // All pay, bonus included. computePaycheck's own total leaves the bonus out
+  // when contributions don't come from it.
+  const grossPay_annual = salary + bonus;
+  const grossPay_paycheck = convertAnnualAmountToPaySchedule(
+    grossPay_annual,
+    paySchedule,
   );
-
-  const stateEstimateTableFooter = results.stateIsEstimate ? (
-    <Alert className="mb-3" variant="secondary">
-      {results.stateEstimateIcon} State withholding may be estimated using
-      income tax brackets and standard deduction. See the FAQ for details.
-    </Alert>
-  ) : (
-    <></>
-  );
-
-  const socialSecurityMaxedAlertTableFooter = results.isSocialSecurityMaxed ? (
-    <Alert className="mb-3" variant="secondary">
-      {results.socialSecurityMaxedNote}
-    </Alert>
-  ) : (
-    <></>
-  );
-
-  // helper map for form fields with custom frequencies
-  const customWithholdings: { [key: string]: any } = {
-    "Medical Insurance": [
-      medicalContribution,
-      changeMedicalContribution,
-      medicalContributionFrequency,
-      changeMedicalContributionFrequency,
-    ],
-    "Commuter Benefits": [
-      commuterContribution,
-      changeCommuterContribution,
-      commuterContributionFrequency,
-      changeCommuterContributionFrequency,
-    ],
-    "HSA/FSA": [
-      hsaContribution,
-      changeHSAContribution,
-      hsaContributionFrequency,
-      changeHSAContributionFrequency,
-    ],
-    "Other Pre-Tax": [
-      otherPreTaxContribution,
-      changeOtherPreTaxContribution,
-      otherPreTaxContributionFrequency,
-      changeOtherPreTaxContributionFrequency,
-    ],
-    "Other Post-Tax": [
-      otherPostTaxContribution,
-      changeOtherPostTaxContribution,
-      otherPostTaxContributionFrequency,
-      changeOtherPostTaxContributionFrequency,
-    ],
-  };
-
-  const update = (
-    e: ChangeEvent<HTMLElement>,
-    changeFunction: { (value: SetStateAction<any>): void },
-  ) => {
-    changeFunction((e.target as HTMLInputElement).value);
-  };
-
-  const updateAmount = (
-    e: ChangeEvent<HTMLElement>,
-    changeFunction: { (value: SetStateAction<any>): void },
-  ) => {
-    let value = parseFloat((e.target as HTMLInputElement).value);
-    if (isNaN(value) || value < 0) {
-      value = 0;
-    } else if (value > 1000000000) {
-      value = 1000000000;
-    }
-    changeFunction(value);
-  };
-
-  const updateContribution = (
-    e: ChangeEvent<HTMLElement>,
-    changeFunction: { (value: SetStateAction<any>): void },
-  ) => {
-    let value = parseInt((e.target as HTMLInputElement).value);
-    if (isNaN(value) || value < 0) {
-      value = 0;
-    } else if (value > 90) {
-      value = 90;
-    }
-    changeFunction(value);
-  };
+  const keptShare =
+    grossPay_annual > 0 ? results.takeHomePay_annual / grossPay_annual : 0;
 
   const downloadPaycheckCSV = () => {
     const rows: (string | number)[][] = [
       ["Category", "Annual", `Paycheck - ${paySchedule}`],
-      [
-        "Gross Income",
-        results.totalCompensation_annual,
-        results.totalCompensation_paycheck,
-      ],
+      ["Gross Income", grossPay_annual, grossPay_paycheck],
     ];
     if (results.shouldRenderPreTaxDeductions) {
       rows.push(["Pre-Tax Deductions", "", ""]);
@@ -258,484 +294,388 @@ function Paycheck() {
     downloadCSV("paycheck.csv", rows);
   };
 
-  const updateWithEventKey = (
-    e: string | null,
-    changeFunction: { (value: SetStateAction<any>): void },
-  ) => {
-    if (e) changeFunction(e);
-    else console.log("Null event key");
-  };
-
   return (
-    <div className={styles.container}>
+    <div className={layout.container}>
       <Header titleName="Paycheck Calculator" />
 
-      <main className={styles.main}>
-        <h1>Paycheck Calculator</h1>
-        <p>
-          Here we will estimate your take home pay (for {PAYROLL_LAST_UPDATED})!
-        </p>
+      <main className={layout.main}>
+        <h1>Paycheck calculator</h1>
+        <p>Estimate your {PAYROLL_LAST_UPDATED} take-home pay.</p>
       </main>
 
-      <div className={styles.content}>
-        <Form className={styles.paycheckForm}>
-          <Form.Label>Annual Salary</Form.Label>
-          <InputGroup className="mb-3 w-100">
-            <InputGroup.Text>$</InputGroup.Text>
-            <Form.Control
-              type="number"
-              onWheel={(e) => e.currentTarget.blur()}
-              value={formatStateValue(salary)}
-              onChange={(e) => updateAmount(e, changeSalary)}
+      <div className={layout.content}>
+        <Form className={layout.form}>
+          <h2 className={shared.sectionLabel}>Income</h2>
+          <div className={shared.twoCol}>
+            <NumberField
+              id="salary"
+              className={shared.col}
+              label="Annual salary"
+              prefix="$"
+              value={salary}
+              onChange={changeSalary}
             />
-          </InputGroup>
-
-          <Form.Group className="mb-3">
-            <Form.Label className={styles.inlineGroupFormLabel}>
-              Annual Bonus
-            </Form.Label>
-            <div className={styles.inlineGroup}>
-              <InputGroup className={styles.inlineChildren}>
-                <InputGroup.Text>$</InputGroup.Text>
-                <Form.Control
-                  type="number"
-                  onWheel={(e) => e.currentTarget.blur()}
-                  value={formatStateValue(bonus)}
-                  onChange={(e) => updateAmount(e, changeBonus)}
-                />
-              </InputGroup>
-              <InputGroup className={styles.inlineChildren}>
-                <TooltipOnHover
-                  text="Check if bonus is eligible for 401k and other contributions. If unchecked, bonus will be added at Taxable Income step."
-                  nest={
-                    <Form.Check
-                      className={styles.width250px}
-                      type="checkbox"
-                      onChange={() => changeBonusEligible(!bonusEligible)}
-                      label="Eligible For Contributions"
-                      checked={bonusEligible}
-                    />
-                  }
-                />
-              </InputGroup>
-            </div>
-          </Form.Group>
-
-          <Form.Group
-            className="mb-3"
-            onChange={(e) => update(e, changePaySchedule)}
-          >
-            <Form.Label> Paycheck Frequency </Form.Label>
-            <br />
-            <TooltipOnHover
-              text="Every two weeks"
-              nest={
-                <Form.Check
-                  inline
-                  defaultChecked
-                  label={PAY_SCHEDULE.BIWEEKLY}
-                  value={PAY_SCHEDULE.BIWEEKLY}
-                  name="paycheck_schedule"
-                  type="radio"
-                  id="paycheck-schedule-radio-1"
-                />
-              }
+            <NumberField
+              id="bonus"
+              className={shared.col}
+              label="Annual bonus"
+              prefix="$"
+              value={bonus}
+              onChange={changeBonus}
             />
-            <TooltipOnHover
-              text="Twice a month"
-              nest={
-                <Form.Check
-                  inline
-                  label={PAY_SCHEDULE.SEMIMONTHLY}
-                  value={PAY_SCHEDULE.SEMIMONTHLY}
-                  name="paycheck_schedule"
-                  type="radio"
-                  id="paycheck-schedule-radio-2"
-                />
-              }
-            />
+          </div>
+          {bonus > 0 && (
             <Form.Check
-              inline
-              label={PAY_SCHEDULE.MONTHLY}
-              value={PAY_SCHEDULE.MONTHLY}
-              name="paycheck_schedule"
-              type="radio"
-              id="paycheck-schedule-radio-3"
+              id="bonus-eligible"
+              className="mb-3"
+              type="checkbox"
+              label="Take 401k and other contributions from my bonus too"
+              checked={bonusEligible}
+              onChange={() => changeBonusEligible(!bonusEligible)}
             />
-          </Form.Group>
-
-          <Form.Group
-            className="mb-3"
-            onChange={(e) => update(e, changeTaxClass)}
-          >
-            <Form.Label> Tax Filing Status </Form.Label>
-            <br />
-            <Form.Check
-              inline
-              label={TAX_CLASSES.SINGLE}
-              value={TAX_CLASSES.SINGLE}
-              defaultChecked
-              name="tax_class"
+          )}
+          <Form.Label id="pay-schedule-label">Paid</Form.Label>
+          <div>
+            <ToggleButtonGroup
               type="radio"
-              id="tax-class-radio-1"
-            />
-            <Form.Check
-              inline
-              label={TAX_CLASSES.MARRIED_FILING_JOINTLY}
-              value={TAX_CLASSES.MARRIED_FILING_JOINTLY}
-              name="tax_class"
-              type="radio"
-              id="tax-class-radio-2"
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <div
-              className={styles.inlineGroup}
-              style={{ alignItems: "flex-start" }}
+              name="pay-schedule"
+              aria-labelledby="pay-schedule-label"
+              value={paySchedule}
+              onChange={(value: PAY_SCHEDULE) => changePaySchedule(value)}
             >
-              <div className={styles.inlineChildren}>
-                <Form.Label>US State Withholding</Form.Label>
-                <DropdownButton
-                  id="us-state-dropdown-button"
-                  title={US_STATES_MAP[usState].name}
-                  variant="secondary"
-                  onSelect={(e) => {
-                    updateWithEventKey(e, changeUSState);
-                    setLocalTaxes({});
-                  }}
+              {[
+                PAY_SCHEDULE.BIWEEKLY,
+                PAY_SCHEDULE.SEMIMONTHLY,
+                PAY_SCHEDULE.MONTHLY,
+              ].map((schedule) => (
+                <ToggleButton
+                  key={schedule}
+                  id={`pay-schedule-${schedule}`}
+                  value={schedule}
+                  variant="outline-primary"
                 >
-                  {Object.keys(US_STATES_MAP).map((key) => (
-                    <Dropdown.Item eventKey={key} key={key}>
-                      {key}
-                    </Dropdown.Item>
-                  ))}
-                </DropdownButton>
-              </div>
-              {results.localTaxKeys.length > 0 && (
-                <div className={styles.inlineChildren}>
-                  <Form.Label>Local Tax</Form.Label>
-                  {results.localTaxKeys.map((key) => {
-                    const tax = LOCAL_TAXES[key];
-                    const checkbox = (
-                      <Form.Check
-                        key={key}
-                        type="checkbox"
-                        label={tax.name}
-                        checked={!!localTaxes[key]}
-                        onChange={() =>
-                          setLocalTaxes((prev) => ({
-                            ...prev,
-                            [key]: !prev[key],
-                          }))
-                        }
-                      />
-                    );
-                    return tax.tooltip ? (
-                      <TooltipOnHover
-                        key={key}
-                        text={tax.tooltip}
-                        nest={checkbox}
-                      />
-                    ) : (
-                      checkbox
-                    );
-                  })}
-                </div>
+                  {schedule}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </div>
+
+          <h2 className={shared.sectionLabel}>Taxes</h2>
+          <div className={shared.twoCol}>
+            <Form.Group controlId="filing-status" className={shared.col}>
+              <Form.Label>Filing status</Form.Label>
+              <Form.Select
+                value={taxClass}
+                onChange={(e) => changeTaxClass(e.target.value as TAX_CLASSES)}
+              >
+                <option value={TAX_CLASSES.SINGLE}>Single</option>
+                <option value={TAX_CLASSES.MARRIED_FILING_JOINTLY}>
+                  Married filing jointly
+                </option>
+              </Form.Select>
+            </Form.Group>
+            <Form.Group controlId="us-state" className={shared.col}>
+              <Form.Label>State</Form.Label>
+              <Form.Select
+                value={usState}
+                onChange={(e) => {
+                  changeUSState(e.target.value);
+                  setLocalTaxes({});
+                }}
+              >
+                {Object.keys(US_STATES_MAP).map((key) => (
+                  <option key={key} value={key}>
+                    {US_STATES_MAP[key].name}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+          </div>
+          {results.localTaxKeys.length > 0 && (
+            <fieldset className="mb-3">
+              <legend className={styles.legend}>Local tax</legend>
+              {results.localTaxKeys.map((key) => {
+                const tax = LOCAL_TAXES[key];
+                const checkbox = (
+                  <Form.Check
+                    key={key}
+                    id={`local-tax-${key}`}
+                    type="checkbox"
+                    label={tax.name}
+                    checked={!!localTaxes[key]}
+                    onChange={() =>
+                      setLocalTaxes((prev) => ({ ...prev, [key]: !prev[key] }))
+                    }
+                  />
+                );
+                return tax.tooltip ? (
+                  <TooltipOnHover
+                    key={key}
+                    text={tax.tooltip}
+                    nest={checkbox}
+                  />
+                ) : (
+                  checkbox
+                );
+              })}
+            </fieldset>
+          )}
+          {results.stateIsUnknown && (
+            <Alert variant="danger">
+              We don&apos;t have {US_STATES_MAP[usState].name}&apos;s state tax
+              yet, so it&apos;s counted as $0.
+            </Alert>
+          )}
+
+          <h2 className={shared.sectionLabel}>Savings and deductions</h2>
+          <FormRows>
+            <FormRow
+              title="401k"
+              value={percentOfPay(
+                t401kContribution,
+                r401kContribution,
+                at401kContribution,
               )}
-            </div>
-          </Form.Group>
-          {stateTaxInvalidAlert}
-
-          <Form.Group className="mb-3">
-            <Form.Label className={styles.inlineGroupFormLabel}>
-              401k Contribution
-            </Form.Label>
-            <div className={styles.inlineGroup}>
-              <TooltipOnHover
-                text="% of gross income between 0 and 90."
-                nest={
-                  <InputGroup className={styles.inlineChildren}>
-                    <InputGroup.Text>Traditional:</InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={formatStateValue(t401kContribution)}
-                      onChange={(e) =>
-                        updateContribution(e, changeT401kContribution)
-                      }
-                    />
-                    <InputGroup.Text>%</InputGroup.Text>
-                  </InputGroup>
-                }
+              hint="Each is a percentage of your gross pay, up to 90%. After-tax contributions are for a mega backdoor Roth."
+            >
+              <NumberField
+                id="401k-traditional"
+                label="Traditional"
+                suffix="%"
+                max={90}
+                whole
+                value={t401kContribution}
+                onChange={changeT401kContribution}
               />
-              <TooltipOnHover
-                text="% of gross income between 0 and 90."
-                nest={
-                  <InputGroup className={styles.inlineChildren}>
-                    <InputGroup.Text>Roth:</InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={formatStateValue(r401kContribution)}
-                      onChange={(e) =>
-                        updateContribution(e, changeR401kContribution)
-                      }
-                    />
-                    <InputGroup.Text>%</InputGroup.Text>
-                  </InputGroup>
-                }
+              <NumberField
+                id="401k-roth"
+                label="Roth"
+                suffix="%"
+                max={90}
+                whole
+                value={r401kContribution}
+                onChange={changeR401kContribution}
               />
-              <TooltipOnHover
-                text="% of gross income between 0 and 90. This is the Mega Backdoor Roth."
-                nest={
-                  <InputGroup className={styles.inlineChildren}>
-                    <InputGroup.Text>After Tax:</InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={formatStateValue(at401kContribution)}
-                      onChange={(e) =>
-                        updateContribution(e, changeAT401kContribution)
-                      }
-                    />
-                    <InputGroup.Text>%</InputGroup.Text>
-                  </InputGroup>
-                }
+              <NumberField
+                id="401k-after-tax"
+                label="After-tax"
+                suffix="%"
+                max={90}
+                whole
+                value={at401kContribution}
+                onChange={changeAT401kContribution}
               />
-            </div>
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label className={styles.inlineGroupFormLabel}>
-              IRA Contribution
-            </Form.Label>
-            <div className={styles.inlineGroup}>
-              <TooltipOnHover
-                text="% of gross income between 0 and 90."
-                nest={
-                  <InputGroup className={styles.inlineChildren}>
-                    <InputGroup.Text>Traditional:</InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={formatStateValue(tIRAContribution)}
-                      onChange={(e) =>
-                        updateContribution(e, changeTIRAContribution)
-                      }
-                    />
-                    <InputGroup.Text>%</InputGroup.Text>
-                  </InputGroup>
-                }
+            </FormRow>
+            <FormRow
+              title="IRA"
+              value={percentOfPay(tIRAContribution, rIRAContribution)}
+              hint="Each is a percentage of your gross pay, up to 90%."
+            >
+              <NumberField
+                id="ira-traditional"
+                label="Traditional"
+                suffix="%"
+                max={90}
+                whole
+                value={tIRAContribution}
+                onChange={changeTIRAContribution}
               />
-              <TooltipOnHover
-                text="% of gross income between 0 and 90."
-                nest={
-                  <InputGroup className={styles.inlineChildren}>
-                    <InputGroup.Text>Roth:</InputGroup.Text>
-                    <Form.Control
-                      type="number"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={formatStateValue(rIRAContribution)}
-                      onChange={(e) =>
-                        updateContribution(e, changeRIRAContribution)
-                      }
-                    />
-                    <InputGroup.Text>%</InputGroup.Text>
-                  </InputGroup>
-                }
+              <NumberField
+                id="ira-roth"
+                label="Roth"
+                suffix="%"
+                max={90}
+                whole
+                value={rIRAContribution}
+                onChange={changeRIRAContribution}
               />
-            </div>
-          </Form.Group>
-
-          <Form.Label>Stock Purchase Plan Contribution</Form.Label>
-          <TooltipOnHover
-            text="% of gross income between 0 and 90."
-            nest={
-              <InputGroup className="mb-3 w-100">
-                <Form.Control
-                  type="number"
-                  onWheel={(e) => e.currentTarget.blur()}
-                  value={formatStateValue(sppContribution)}
-                  onChange={(e) => updateContribution(e, changeSPPContribution)}
-                />
-                <InputGroup.Text>%</InputGroup.Text>
-              </InputGroup>
-            }
-          />
-
-          {Object.keys(customWithholdings).map((key) => (
-            <div key={key}>
-              <Form.Label>{key} Contribution</Form.Label>
-              <InputGroup className="mb-3 w-100">
-                <InputGroup.Text>$</InputGroup.Text>
-                <Form.Control
-                  type="number"
-                  onWheel={(e) => e.currentTarget.blur()}
-                  value={formatStateValue(customWithholdings[key][0])}
-                  onChange={(e) => updateAmount(e, customWithholdings[key][1])}
-                />
-                <InputGroup.Text>per</InputGroup.Text>
-                <DropdownButton
-                  variant="secondary"
-                  title={customWithholdings[key][2]}
-                  id={key.replace(" ", "-") + "-frequency-dropdown"}
-                  onSelect={(e) =>
-                    updateWithEventKey(e, customWithholdings[key][3])
-                  }
-                >
-                  {ALL_FREQUENCIES.map((freq) => {
-                    let frequencyValue =
-                      FREQUENCIES[freq as keyof typeof FREQUENCIES];
-                    return (
-                      <Dropdown.Item
-                        eventKey={frequencyValue}
-                        key={frequencyValue}
-                      >
-                        {frequencyValue}
-                      </Dropdown.Item>
-                    );
-                  })}
-                </DropdownButton>
-              </InputGroup>
-            </div>
-          ))}
+            </FormRow>
+            <FormRow
+              title="Stock purchase plan"
+              value={percentOfPay(sppContribution)}
+              hint="A percentage of your gross pay, up to 90%."
+            >
+              <NumberField
+                id="stock-purchase-plan"
+                label="Contribution"
+                suffix="%"
+                max={90}
+                whole
+                value={sppContribution}
+                onChange={changeSPPContribution}
+              />
+            </FormRow>
+            <FormRow
+              title="Insurance, HSA and other"
+              value={
+                otherDeductionCount > 0
+                  ? `${otherDeductionCount} set`
+                  : "Not set"
+              }
+            >
+              {otherDeductions.map((deduction) => (
+                <div key={deduction.id} className={styles.deduction}>
+                  <NumberField
+                    id={deduction.id}
+                    label={deduction.label}
+                    prefix="$"
+                    value={deduction.amount}
+                    onChange={deduction.setAmount}
+                  />
+                  <Form.Select
+                    aria-label={`${deduction.label}: how often`}
+                    value={deduction.frequency}
+                    onChange={(e) =>
+                      deduction.setFrequency(e.target.value as FREQUENCIES)
+                    }
+                  >
+                    {ALL_FREQUENCIES.map((key) => {
+                      const frequency =
+                        FREQUENCIES[key as keyof typeof FREQUENCIES];
+                      return (
+                        <option key={key} value={frequency}>
+                          per {frequencyLabel(frequency).toLowerCase()}
+                        </option>
+                      );
+                    })}
+                  </Form.Select>
+                </div>
+              ))}
+            </FormRow>
+          </FormRows>
         </Form>
 
-        <div className={styles.table}>
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            className="mb-2"
-            onClick={downloadPaycheckCSV}
+        <section aria-label="Results" className={shared.results}>
+          <ResultHeadline
+            label={`Take-home pay, ${PAY_SCHEDULE_TEXT[paySchedule]}`}
+            value={formatCurrency(results.takeHomePay_paycheck)}
           >
-            Download CSV
-          </Button>
-          <Table hover responsive size="sm" className="mb-3">
-            <thead>
-              <tr>
-                <th></th>
-                <th>Annual</th>
-                <th className={styles.specialTableHeaderWidth}>
-                  Paycheck - {paySchedule}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className={styles.thicc}>Gross Income</td>
-                <td>{formatCurrency(results.totalCompensation_annual)}</td>
-                <td>{formatCurrency(results.totalCompensation_paycheck)}</td>
-              </tr>
-              {results.shouldRenderPreTaxDeductions && (
-                <>
-                  <tr>
-                    <td colSpan={4} className={styles.thicc}>
-                      Pre-Tax Deductions
-                    </td>
+            You take home {Math.round(keptShare * 100)}% of your pay, or{" "}
+            {formatCurrency(results.takeHomePay_annual)} a year.
+          </ResultHeadline>
+
+          <SplitBar parts={splitPaycheck(results)} />
+
+          <PhoneCollapse label="See the full breakdown">
+            <Table className={styles.breakdown}>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col">Per year</th>
+                  <th scope="col">Per paycheck</th>
+                </tr>
+              </thead>
+              <tbody>
+                <AmountRow
+                  name="Gross pay"
+                  annual={grossPay_annual}
+                  paycheck={grossPay_paycheck}
+                />
+                {preTaxRows.length > 0 && (
+                  <tr className={styles.group}>
+                    <th colSpan={3}>Before-tax deductions</th>
                   </tr>
-                  {Object.keys(results.preTaxTableMap)
-                    .filter((key) => results.preTaxTableMap[key][0] != 0)
-                    .map((key) => (
-                      <tr key={key}>
-                        <td>{key}</td>
-                        <td>
-                          {formatCurrency(-results.preTaxTableMap[key][0])}
-                        </td>
-                        <td>
-                          {formatCurrency(-results.preTaxTableMap[key][1])}
-                        </td>
-                      </tr>
-                    ))}
-                </>
-              )}
-              <tr>
-                <td>Taxable Pay</td>
-                <td>{formatCurrency(results.taxableIncome_annual)}</td>
-                <td>{formatCurrency(results.taxableIncome_paycheck)}</td>
-              </tr>
-              <tr>
-                <td colSpan={4} className={styles.thicc}>
-                  Tax Withholdings
-                </td>
-              </tr>
-              {Object.keys(results.taxTableMap)
-                .filter((key) => results.taxTableMap[key][0] != 0)
-                .map((key) => {
-                  const rates = results.taxTableMap[key][2];
+                )}
+                {preTaxRows.map((name) => (
+                  <AmountRow
+                    key={name}
+                    name={name}
+                    color={CHART.purple}
+                    annual={-results.preTaxTableMap[name][0]}
+                    paycheck={-results.preTaxTableMap[name][1]}
+                  />
+                ))}
+                {preTaxRows.length > 0 && (
+                  <AmountRow
+                    name="Taxable pay"
+                    annual={results.taxableIncome_annual}
+                    paycheck={results.taxableIncome_paycheck}
+                  />
+                )}
+                {hasDeductions && taxRows.length > 0 && (
+                  <tr className={styles.group}>
+                    <th colSpan={3}>Taxes</th>
+                  </tr>
+                )}
+                {taxRows.map((name) => {
+                  const [annual, paycheck, rates] = results.taxTableMap[name];
                   return (
-                    <tr key={key}>
-                      <td>
-                        {key}
-                        {rates && (
-                          <small className="text-muted d-block">
-                            Marginal: {formatTaxRate(rates.marginal)} &middot;{" "}
-                            Effective: {formatTaxRate(rates.effective)}
-                          </small>
-                        )}
-                      </td>
-                      <td>{formatCurrency(-results.taxTableMap[key][0])}</td>
-                      <td>{formatCurrency(-results.taxTableMap[key][1])}</td>
-                    </tr>
+                    <AmountRow
+                      key={name}
+                      name={name.replace(" Withholding", " tax")}
+                      color={taxColor(name)}
+                      annual={-annual}
+                      paycheck={-paycheck}
+                      note={rates && describeRates(rates)}
+                    />
                   );
                 })}
-              <tr>
-                <td>Net Pay</td>
-                <td>{formatCurrency(results.netPay_annual)}</td>
-                <td>{formatCurrency(results.netPay_paycheck)}</td>
-              </tr>
-              {results.shouldRenderPostTaxDeductions && (
-                <>
+                {postTaxRows.length > 0 && (
+                  <>
+                    <AmountRow
+                      name="Pay after tax"
+                      annual={results.netPay_annual}
+                      paycheck={results.netPay_paycheck}
+                    />
+                    <tr className={styles.group}>
+                      <th colSpan={3}>After-tax deductions</th>
+                    </tr>
+                  </>
+                )}
+                {postTaxRows.map((name) => (
+                  <AmountRow
+                    key={name}
+                    name={name}
+                    color={CHART.purple}
+                    annual={-results.postTaxTableMap[name][0]}
+                    paycheck={-results.postTaxTableMap[name][1]}
+                  />
+                ))}
+              </tbody>
+              <tfoot>
+                <AmountRow
+                  name="Take-home pay"
+                  color={CHART.green}
+                  annual={results.takeHomePay_annual}
+                  paycheck={results.takeHomePay_paycheck}
+                />
+                {results.isSocialSecurityMaxed && (
                   <tr>
-                    <td colSpan={4} className={styles.thicc}>
-                      Post-Tax Deductions
+                    <th scope="row">
+                      Take-home pay after maxing Social Security
+                      {results.socialSecurityMaxedIcon}
+                    </th>
+                    <td></td>
+                    <td>
+                      {formatCurrency(
+                        results.takeHomePay_paycheck +
+                          results.socialSecurityWithholding_paycheck,
+                      )}
                     </td>
                   </tr>
-                  {Object.keys(results.postTaxTableMap)
-                    .filter((key) => results.postTaxTableMap[key][0] != 0)
-                    .map((key) => (
-                      <tr key={key}>
-                        <td>{key}</td>
-                        <td>
-                          {formatCurrency(-results.postTaxTableMap[key][0])}
-                        </td>
-                        <td>
-                          {formatCurrency(-results.postTaxTableMap[key][1])}
-                        </td>
-                      </tr>
-                    ))}
-                </>
-              )}
-              <tr>
-                <td className={styles.thicc}>Take Home Pay</td>
-                <td>{formatCurrency(results.takeHomePay_annual)}</td>
-                <td>{formatCurrency(results.takeHomePay_paycheck)}</td>
-              </tr>
-              {results.isSocialSecurityMaxed && (
-                <tr>
-                  <td>
-                    Take Home Pay after maxing Social Security
-                    {results.socialSecurityMaxedIcon}
-                  </td>
-                  <td></td>
-                  <td>
-                    {formatCurrency(
-                      results.takeHomePay_paycheck +
-                        results.socialSecurityWithholding_paycheck,
-                    )}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </Table>
-          {socialSecurityMaxedAlertTableFooter}
-          {stateEstimateTableFooter}
-          {results.contributionLimitAlerts.map((msg, i) => (
-            <Alert key={i} className="mb-3" variant="secondary">
-              {msg}
-            </Alert>
+                )}
+              </tfoot>
+            </Table>
+            <div className={shared.actions}>
+              <Button onClick={downloadPaycheckCSV}>Download CSV</Button>
+            </div>
+          </PhoneCollapse>
+
+          {results.isSocialSecurityMaxed && (
+            <p className={styles.footnote}>{results.socialSecurityMaxedNote}</p>
+          )}
+          {results.stateIsEstimate && (
+            <p className={styles.footnote}>
+              {results.stateEstimateIcon} State tax is estimated from income tax
+              brackets and the standard deduction. The FAQ explains how.
+            </p>
+          )}
+          {results.contributionLimitAlerts.map((message) => (
+            <p key={message} className={styles.footnote}>
+              {message}
+            </p>
           ))}
-        </div>
+        </section>
       </div>
       <Footer />
     </div>

@@ -1,20 +1,21 @@
 import { useState, useMemo } from "react";
 import {
-  Alert,
   Form,
   InputGroup,
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -31,15 +32,14 @@ import {
   STD_DEDUCTION_MFJ,
 } from "../../src/utils/retirement_tax_tables";
 import retirementStyles from "../../styles/Retirement.module.scss";
-import styles from "../../styles/WhyRetirementAccount.module.scss";
 import shared from "../../styles/shared.module.scss";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ROTH_COLOR = "#2ecc71";
-const TRAD_COLOR = "#3498db";
-const TAXABLE_COLOR = "#e74c3c";
-const TAX_COLOR = "#c0392b";
+const ROTH_COLOR = CHART.purple;
+const TRAD_COLOR = CHART.orange;
+const TAXABLE_COLOR = CHART.pink;
+const TAX_COLOR = CHART.ink;
 const EARLY_PENALTY_AGE = 60;
 
 type ChartView = "growth" | "tax-impact";
@@ -164,7 +164,7 @@ export default function WhyRetirementAccount() {
         taxes: tradTaxes,
       },
       {
-        account: "Taxable Brokerage",
+        account: "Taxable",
         contributions: totalOutOfPocket,
         taxFreeGains: 0,
         taxedGains: Math.max(0, finalTaxableAfterTax - totalOutOfPocket),
@@ -207,12 +207,10 @@ export default function WhyRetirementAccount() {
       <Header titleName="Why Retirement Account?" />
 
       <main className={retirementStyles.main}>
-        <h1>Why Use a Retirement Account?</h1>
+        <h1>Why use a retirement account?</h1>
         <p>
-          See how Roth and Traditional 401k/IRA accounts beat taxable brokerage
-          investing through tax-free or tax-deferred compounding. The same
-          out-of-pocket investment grows significantly more when shielded from
-          annual tax drag.
+          See how a 401k or IRA grows compared with a taxable account, and how
+          much of it you keep after tax.
         </p>
       </main>
 
@@ -220,11 +218,11 @@ export default function WhyRetirementAccount() {
         {/* ── FORM ─────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
           {/* ── Your Situation ── */}
-          <p className={shared.sectionLabel}>Your Situation</p>
+          <h2 className={shared.sectionLabel}>Your situation</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Current Age</Form.Label>
+              <Form.Label>Current age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.currentAge}
@@ -244,7 +242,7 @@ export default function WhyRetirementAccount() {
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Retirement Age</Form.Label>
+              <Form.Label>Retirement age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.retirementAge}
@@ -265,9 +263,9 @@ export default function WhyRetirementAccount() {
           </div>
 
           {/* ── Contributions ── */}
-          <p className={shared.sectionLabel}>Contributions</p>
+          <h2 className={shared.sectionLabel}>Contributions</h2>
 
-          <Form.Label>Annual After-Tax Contribution</Form.Label>
+          <Form.Label>Annual after-tax contribution</Form.Label>
           <TooltipOnHover
             text="The out-of-pocket cash you invest per year. All three accounts use this same amount from your pocket. The Traditional account's actual contribution is grossed up to account for the tax deduction."
             nest={
@@ -290,17 +288,17 @@ export default function WhyRetirementAccount() {
           />
           <p className={shared.rateHint}>
             Traditional pre-tax contribution:{" "}
-            <strong>{formatCurrency(result.tradPreTaxContrib)}</strong> (
-            {formatCurrency(inputs.annualAfterTaxContrib)} /{" "}
+            <strong>{formatDollars(result.tradPreTaxContrib)}</strong> (
+            {formatDollars(inputs.annualAfterTaxContrib)} /{" "}
             {formatPercent(1 - inputs.currentMarginalRate)})
           </p>
 
           {/* ── Tax Rates ── */}
-          <p className={shared.sectionLabel}>Tax Rates</p>
+          <h2 className={shared.sectionLabel}>Tax rates</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Current Marginal Rate</Form.Label>
+              <Form.Label>Current marginal rate</Form.Label>
               <TooltipOnHover
                 text="Your current federal marginal income tax rate. Used to gross up the Traditional contribution — contributing pre-tax means your actual deposit is larger for the same take-home cost."
                 nest={
@@ -327,7 +325,7 @@ export default function WhyRetirementAccount() {
               </p>
             </div>
             <div className={shared.col}>
-              <Form.Label>Expected Retirement Tax Rate</Form.Label>
+              <Form.Label>Expected retirement tax rate</Form.Label>
               <TooltipOnHover
                 text="The ordinary income tax rate you expect to pay on Traditional withdrawals in retirement. If this equals your current rate, Roth and Traditional end up equal after tax."
                 nest={
@@ -352,7 +350,7 @@ export default function WhyRetirementAccount() {
             </div>
           </div>
 
-          <Form.Label>Long-Term Capital Gains Rate</Form.Label>
+          <Form.Label>Long-term capital gains rate</Form.Label>
           <TooltipOnHover
             text="Applied to qualified dividends taxed annually in the brokerage, and to gains at sale. Based on total taxable income including LTCG."
             nest={
@@ -376,11 +374,11 @@ export default function WhyRetirementAccount() {
           </p>
 
           {/* ── Return Assumptions ── */}
-          <p className={shared.sectionLabel}>Return Assumptions</p>
+          <h2 className={shared.sectionLabel}>Return assumptions</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Total Annual Return</Form.Label>
+              <Form.Label>Total annual return</Form.Label>
               <TooltipOnHover
                 text="Expected average annual return for a diversified portfolio. The S&P 500 has returned ~10% annually over the long run."
                 nest={
@@ -404,7 +402,7 @@ export default function WhyRetirementAccount() {
               />
             </div>
             <div className={shared.col}>
-              <Form.Label>Dividend Yield</Form.Label>
+              <Form.Label>Dividend yield</Form.Label>
               <TooltipOnHover
                 text="Portion of total return paid as dividends, taxed annually in the brokerage account. Lower yield = less annual tax drag. Broad market index funds yield ~1.5%."
                 nest={
@@ -431,42 +429,46 @@ export default function WhyRetirementAccount() {
         </Form>
 
         {/* ── RESULTS ──────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
+        <div role="region" aria-label="Results" className={shared.results}>
           {/* Key insight alert */}
-          <Alert variant="success" className="mb-3">
-            <strong>
-              Roth grows to {formatCurrency(result.rothVsTaxableAdvantage)} more
-              than a taxable brokerage
-            </strong>
-            {rothSavingsYears > 0 && (
-              <>
-                {" "}
-                — that&apos;s <strong>{rothSavingsYears} years</strong> of
-                contributions saved in taxes.
-              </>
-            )}
-          </Alert>
+          <ResultHeadline
+            label="A Roth leaves you with"
+            value={formatDollars(Math.abs(result.rothVsTaxableAdvantage))}
+          >
+            {result.rothVsTaxableAdvantage >= 0 ? "more" : "less"} than a
+            taxable brokerage account, after tax.
+            {rothSavingsYears > 0 &&
+              ` That's like ${rothSavingsYears} extra ${rothSavingsYears === 1 ? "year" : "years"} of contributions.`}
+          </ResultHeadline>
 
           {/* Summary cards */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Roth After-Tax at {inputs.retirementAge}
+                <span
+                  className={shared.swatch}
+                  style={{ background: ROTH_COLOR }}
+                />
+                <span>Roth after-tax at {inputs.retirementAge}</span>
               </div>
-              <div className={shared.cardValue} style={{ color: ROTH_COLOR }}>
-                {formatCurrency(result.finalRoth)}
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalRoth)}
               </div>
               <div className={shared.cardSub}>
                 Tax-free · {years} yrs of{" "}
-                {formatCurrency(inputs.annualAfterTaxContrib)}/yr
+                {formatDollars(inputs.annualAfterTaxContrib)}/yr
               </div>
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Traditional After-Tax at {inputs.retirementAge}
+                <span
+                  className={shared.swatch}
+                  style={{ background: TRAD_COLOR }}
+                />
+                <span>Traditional after-tax at {inputs.retirementAge}</span>
               </div>
-              <div className={shared.cardValue} style={{ color: TRAD_COLOR }}>
-                {formatCurrency(result.finalTradAfterTax)}
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalTradAfterTax)}
               </div>
               <div className={shared.cardSub}>
                 After {formatPercent(inputs.retirementOrdinaryRate)} withdrawal
@@ -475,10 +477,16 @@ export default function WhyRetirementAccount() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Taxable Brokerage After-Tax at {inputs.retirementAge}
+                <span
+                  className={shared.swatch}
+                  style={{ background: TAXABLE_COLOR }}
+                />
+                <span>
+                  Taxable brokerage after-tax at {inputs.retirementAge}
+                </span>
               </div>
               <div className={shared.cardValue}>
-                {formatCurrency(result.finalTaxableAfterTax)}
+                {formatDollars(result.finalTaxableAfterTax)}
               </div>
               <div className={shared.cardSub}>
                 After dividend drag + {formatPercent(inputs.ltcgRate)} LTCG
@@ -486,25 +494,24 @@ export default function WhyRetirementAccount() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Roth Tax Savings vs Brokerage
+                Roth tax savings vs brokerage
               </div>
-              <div className={shared.cardValue} style={{ color: "#e67e22" }}>
-                {formatCurrency(result.rothVsTaxableAdvantage)}
+              <div className={shared.cardValue}>
+                {formatDollars(result.rothVsTaxableAdvantage)}
               </div>
               <div className={shared.cardSub}>
-                Traditional saves{" "}
-                {formatCurrency(result.tradVsTaxableAdvantage)}
+                Traditional saves {formatDollars(result.tradVsTaxableAdvantage)}
               </div>
             </div>
           </div>
 
           {/* Comparison note */}
-          <div className={styles.comparisonNote}>
+          <p className={shared.chartNote}>
             When your current and retirement tax rates are equal, Roth and
             Traditional after-tax values are identical — the tax break just
             comes at a different time. Roth wins if your rate rises; Traditional
             wins if it falls.
-          </div>
+          </p>
 
           {/* Chart toggle */}
           <div className={shared.chartToggle}>
@@ -519,14 +526,14 @@ export default function WhyRetirementAccount() {
                 value="growth"
                 variant="outline-primary"
               >
-                Growth Over Time
+                Growth over time
               </ToggleButton>
               <ToggleButton
                 id="view-tax"
                 value="tax-impact"
                 variant="outline-primary"
               >
-                Tax Impact at Retirement
+                Tax impact at retirement
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
@@ -535,9 +542,9 @@ export default function WhyRetirementAccount() {
           {chartView === "growth" && (
             <>
               <div className={shared.chartWrap}>
-                <h5 className="text-center mb-3">
-                  Gross Account Balance Over Time
-                </h5>
+                <h2 className={shared.chartTitle}>
+                  Gross account balance over time
+                </h2>
                 <LazyChart height={380}>
                   {({
                     CartesianGrid,
@@ -552,7 +559,7 @@ export default function WhyRetirementAccount() {
                       data={result.yearlyData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <CartesianGrid vertical={false} />
                       <XAxis
                         dataKey="age"
                         label={{
@@ -566,12 +573,17 @@ export default function WhyRetirementAccount() {
                         formatter={(
                           value: number | undefined,
                           name: string | undefined,
-                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        ) => [formatDollars(value ?? 0), name ?? ""]}
                         labelFormatter={(age) => `Age ${age}`}
                         contentStyle={tooltipStyle}
                         labelStyle={tooltipLabelStyle}
                       />
-                      <Legend verticalAlign="top" />
+                      <Legend
+                        verticalAlign="top"
+                        align="left"
+                        itemSorter={null}
+                        wrapperStyle={{ paddingBottom: 12 }}
+                      />
                       <Line
                         type="monotone"
                         dataKey="roth"
@@ -591,7 +603,7 @@ export default function WhyRetirementAccount() {
                       <Line
                         type="monotone"
                         dataKey="taxable"
-                        name="Taxable Brokerage"
+                        name="Taxable brokerage"
                         stroke={TAXABLE_COLOR}
                         strokeWidth={2}
                         dot={false}
@@ -607,7 +619,7 @@ export default function WhyRetirementAccount() {
                 </p>
               </div>
               <div className={shared.chartWrap}>
-                <h5 className="text-center mb-3">After-Tax Value Over Time</h5>
+                <h2 className={shared.chartTitle}>After-tax value over time</h2>
                 <LazyChart height={380}>
                   {({
                     CartesianGrid,
@@ -623,7 +635,7 @@ export default function WhyRetirementAccount() {
                       data={afterTaxData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <CartesianGrid vertical={false} />
                       <XAxis
                         dataKey="age"
                         label={{
@@ -637,12 +649,17 @@ export default function WhyRetirementAccount() {
                         formatter={(
                           value: number | undefined,
                           name: string | undefined,
-                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        ) => [formatDollars(value ?? 0), name ?? ""]}
                         labelFormatter={(age) => `Age ${age}`}
                         contentStyle={tooltipStyle}
                         labelStyle={tooltipLabelStyle}
                       />
-                      <Legend verticalAlign="top" />
+                      <Legend
+                        verticalAlign="top"
+                        align="left"
+                        itemSorter={null}
+                        wrapperStyle={{ paddingBottom: 12 }}
+                      />
                       <Line
                         type="monotone"
                         dataKey="roth"
@@ -662,20 +679,19 @@ export default function WhyRetirementAccount() {
                       <Line
                         type="monotone"
                         dataKey="taxable"
-                        name="Taxable Brokerage"
+                        name="Taxable brokerage"
                         stroke={TAXABLE_COLOR}
                         strokeWidth={2}
                         dot={false}
                       />
                       <ReferenceLine
                         x={EARLY_PENALTY_AGE}
-                        stroke="#888"
+                        stroke={CHART.ink}
                         strokeDasharray="4 4"
                         label={{
                           value: "Age 60 — penalty lifts",
                           position: "insideTopRight",
                           fontSize: 11,
-                          fill: "#888",
                         }}
                       />
                     </LineChart>
@@ -699,7 +715,7 @@ export default function WhyRetirementAccount() {
           {/* Chart 2 — Tax Impact at Retirement */}
           {chartView === "tax-impact" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">What You Keep at Retirement</h5>
+              <h2 className={shared.chartTitle}>What you keep at retirement</h2>
               <LazyChart height={380}>
                 {({
                   Bar,
@@ -714,39 +730,44 @@ export default function WhyRetirementAccount() {
                     data={taxImpactData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="account" />
+                    <CartesianGrid vertical={false} />
+                    <XAxis dataKey="account" interval={0} />
                     <YAxis tickFormatter={formatChartDollar} width={65} />
                     <Tooltip
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Bar
                       dataKey="contributions"
                       name="Contributions"
                       stackId="a"
-                      fill="#95a5a6"
+                      fill={CHART.gray}
                     />
                     <Bar
                       dataKey="taxFreeGains"
-                      name="Tax-Free Gains"
+                      name="Tax-free gains"
                       stackId="a"
                       fill={ROTH_COLOR}
                     />
                     <Bar
                       dataKey="taxedGains"
-                      name="After-Tax Gains"
+                      name="After-tax gains"
                       stackId="a"
                       fill={TRAD_COLOR}
                     />
                     <Bar
                       dataKey="taxes"
-                      name="Taxes Paid"
+                      name="Taxes paid"
                       stackId="a"
                       fill={TAX_COLOR}
                     />
@@ -754,7 +775,7 @@ export default function WhyRetirementAccount() {
                 )}
               </LazyChart>
               <p className={shared.chartNote}>
-                The red &ldquo;Taxes Paid&rdquo; segment shows how much goes to
+                The &ldquo;Taxes paid&rdquo; segment shows how much goes to
                 taxes instead of your pocket. Roth pays no taxes at all on
                 growth.
               </p>

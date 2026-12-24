@@ -1,3 +1,4 @@
+import { CHART } from "./chartColors";
 import {
   TAX_CLASSES,
   FREQUENCIES,
@@ -603,4 +604,55 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
     localTaxKeys,
     contributionLimitAlerts,
   };
+}
+
+/** Where a year's pay goes, as parts for a SplitBar. Used on Paycheck and Home. */
+export function splitPaycheck(results: PaycheckResults) {
+  const sumOf = (
+    map: Record<string, unknown[]>,
+    matches = (_: string) => true,
+  ) =>
+    Object.keys(map)
+      .filter(matches)
+      .reduce((sum, key) => sum + (map[key][0] as number), 0);
+  const { taxTableMap } = results;
+  const isFederal = (key: string) => key.startsWith("Federal");
+  const isSocialSecurity = (key: string) => key.startsWith("Social Security");
+  const isMedicare = (key: string) => key.startsWith("Medicare");
+
+  return [
+    {
+      label: "Take-home",
+      value: results.takeHomePay_annual,
+      color: CHART.green,
+    },
+    {
+      label: "Savings and deductions",
+      value: sumOf(results.preTaxTableMap) + sumOf(results.postTaxTableMap),
+      color: CHART.purple,
+    },
+    {
+      label: "Federal tax",
+      value: sumOf(taxTableMap, isFederal),
+      color: CHART.orange,
+    },
+    {
+      label: "Social Security",
+      value: sumOf(taxTableMap, isSocialSecurity),
+      color: CHART.blue,
+    },
+    {
+      label: "Medicare",
+      value: sumOf(taxTableMap, isMedicare),
+      color: CHART.pink,
+    },
+    {
+      label: "State and local tax",
+      value: sumOf(
+        taxTableMap,
+        (key) => !isFederal(key) && !isSocialSecurity(key) && !isMedicare(key),
+      ),
+      color: CHART.gold,
+    },
+  ];
 }

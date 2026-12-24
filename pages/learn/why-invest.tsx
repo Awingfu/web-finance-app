@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import {
-  Alert,
   Form,
   InputGroup,
   ToggleButton,
@@ -8,14 +7,16 @@ import {
 } from "react-bootstrap";
 import type { BarShapeProps } from "recharts";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -29,11 +30,10 @@ import shared from "../../styles/shared.module.scss";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MARKET_COLOR = "#2ecc71";
-const MARKET_COLOR_DARK = "#27ae60";
-const SAVINGS_COLOR = "#3498db";
-const CONTRIB_COLOR = "#95a5a6";
-const CATCHUP_COLOR = "#e67e22";
+const MARKET_COLOR = CHART.green;
+const SAVINGS_COLOR = CHART.blue;
+const CONTRIB_COLOR = CHART.gray;
+const CATCHUP_COLOR = CHART.orange;
 
 type ChartView = "growth" | "delay" | "catchup";
 
@@ -107,11 +107,10 @@ export default function WhyInvest() {
       <Header titleName="Why Invest?" />
 
       <main className={retirementStyles.main}>
-        <h1>Why Invest?</h1>
+        <h1>Why invest?</h1>
         <p>
-          See the power of compounding returns and the real cost of waiting.
-          Compare market investing vs a savings account, and watch how starting
-          earlier dramatically grows your wealth over time.
+          See compounding at work, what waiting costs, and how investing
+          compares with a savings account.
         </p>
       </main>
 
@@ -119,11 +118,11 @@ export default function WhyInvest() {
         {/* ── FORM ─────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
           {/* ── Your Situation ── */}
-          <p className={shared.sectionLabel}>Your Situation</p>
+          <h2 className={shared.sectionLabel}>Your situation</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Current Age</Form.Label>
+              <Form.Label>Current age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.currentAge}
@@ -143,7 +142,7 @@ export default function WhyInvest() {
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Retirement Age</Form.Label>
+              <Form.Label>Retirement age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.retirementAge}
@@ -164,9 +163,9 @@ export default function WhyInvest() {
           </div>
 
           {/* ── Income & Savings ── */}
-          <p className={shared.sectionLabel}>Income & Savings</p>
+          <h2 className={shared.sectionLabel}>Income and savings</h2>
 
-          <Form.Label>Annual Salary</Form.Label>
+          <Form.Label>Annual salary</Form.Label>
           <TooltipOnHover
             text="Your gross annual salary. Used to calculate your annual contribution based on the savings rate below."
             nest={
@@ -188,7 +187,7 @@ export default function WhyInvest() {
             }
           />
 
-          <Form.Label>Savings Rate</Form.Label>
+          <Form.Label>Savings rate</Form.Label>
           <TooltipOnHover
             text="The percentage of your salary you save and invest each year. This drives your annual contribution shown below."
             nest={
@@ -209,16 +208,15 @@ export default function WhyInvest() {
             }
           />
           <p className={shared.rateHint}>
-            Annual contribution:{" "}
-            <strong>{formatCurrency(annualContrib)}</strong> (
-            {formatPercent(inputs.savingsRatePercent / 100)} &times;{" "}
-            {formatCurrency(inputs.annualSalary)})
+            Annual contribution: <strong>{formatDollars(annualContrib)}</strong>{" "}
+            ({formatPercent(inputs.savingsRatePercent / 100)} &times;{" "}
+            {formatDollars(inputs.annualSalary)})
           </p>
 
           {/* ── Starting Balance ── */}
-          <p className={shared.sectionLabel}>Starting Balance</p>
+          <h2 className={shared.sectionLabel}>Starting balance</h2>
 
-          <Form.Label>Current Portfolio Balance</Form.Label>
+          <Form.Label>Current portfolio balance</Form.Label>
           <TooltipOnHover
             text="Any existing savings or investment balance you're starting with today."
             nest={
@@ -240,11 +238,11 @@ export default function WhyInvest() {
           />
 
           {/* ── Return Assumptions ── */}
-          <p className={shared.sectionLabel}>Return Assumptions</p>
+          <h2 className={shared.sectionLabel}>Return assumptions</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Market Return</Form.Label>
+              <Form.Label>Market return</Form.Label>
               <TooltipOnHover
                 text="Expected average annual return for a diversified market portfolio (e.g., index funds). The S&P 500 has returned ~10% annually over the long run."
                 nest={
@@ -268,7 +266,7 @@ export default function WhyInvest() {
               />
             </div>
             <div className={shared.col}>
-              <Form.Label>Savings / HYSA Rate</Form.Label>
+              <Form.Label>Savings / HYSA rate</Form.Label>
               <TooltipOnHover
                 text="Expected annual interest rate for a high-yield savings account. Typically 4–5% in recent years."
                 nest={
@@ -294,12 +292,12 @@ export default function WhyInvest() {
           </div>
 
           {/* ── Inflation ── */}
-          <p className={shared.sectionLabel}>Inflation</p>
+          <h2 className={shared.sectionLabel}>Inflation</h2>
 
           <Form.Check
             type="switch"
             id="inflation-toggle"
-            label="Show in Today's Dollars (inflation-adjusted)"
+            label="Show in today's dollars (inflation-adjusted)"
             checked={inputs.inflationEnabled}
             onChange={(e) => setField("inflationEnabled", e.target.checked)}
             className="mb-2"
@@ -307,7 +305,7 @@ export default function WhyInvest() {
 
           {inputs.inflationEnabled && (
             <div className={styles.inflationPanel}>
-              <Form.Label>Inflation Rate</Form.Label>
+              <Form.Label>Inflation rate</Form.Label>
               <InputGroup className="mb-1 w-100">
                 <Form.Control
                   type="number"
@@ -335,34 +333,27 @@ export default function WhyInvest() {
         </Form>
 
         {/* ── RESULTS ──────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
+        <div role="region" aria-label="Results" className={shared.results}>
           {/* Key insight alert */}
-          <Alert variant="success" className="mb-3">
-            <strong>
-              Market investing grows your money{" "}
-              {result.marketMultiplier.toFixed(1)}
-              &times;
-              {inputs.inflationEnabled ? " in real terms" : ""}
-            </strong>{" "}
-            vs just saving
-            {result.investingAdvantage > 0 && (
-              <>
-                {" "}
-                — that&apos;s{" "}
-                <strong>
-                  {formatCurrency(result.investingAdvantage)}
-                </strong>{" "}
-                more at age {inputs.retirementAge}.
-              </>
-            )}
-          </Alert>
+          <ResultHeadline
+            label={
+              result.investingAdvantage >= 0
+                ? "Investing instead of saving leaves you with"
+                : "Saving instead of investing leaves you with"
+            }
+            value={formatDollars(Math.abs(result.investingAdvantage))}
+          >
+            more at age {inputs.retirementAge}. Investing grows the money you
+            put in to {result.marketMultiplier.toFixed(1)}&times; its size
+            {inputs.inflationEnabled ? ", after inflation" : ""}.
+          </ResultHeadline>
 
           {/* Summary cards */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Annual Contribution</div>
+              <div className={shared.cardLabel}>Annual contribution</div>
               <div className={shared.cardValue}>
-                {formatCurrency(annualContrib)}
+                {formatDollars(annualContrib)}
               </div>
               <div className={shared.cardSub}>
                 {formatPercent(inputs.savingsRatePercent / 100)} of salary over{" "}
@@ -371,10 +362,14 @@ export default function WhyInvest() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Market Portfolio at {inputs.retirementAge}
+                <span
+                  className={shared.swatch}
+                  style={{ background: MARKET_COLOR }}
+                />
+                <span>Market portfolio at {inputs.retirementAge}</span>
               </div>
-              <div className={shared.cardValue} style={{ color: MARKET_COLOR }}>
-                {formatCurrency(result.finalMarket)}
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalMarket)}
               </div>
               <div className={shared.cardSub}>
                 {formatPercent(inputs.marketReturnRate)} annual return
@@ -383,13 +378,14 @@ export default function WhyInvest() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Savings Account at {inputs.retirementAge}
+                <span
+                  className={shared.swatch}
+                  style={{ background: SAVINGS_COLOR }}
+                />
+                <span>Savings account at {inputs.retirementAge}</span>
               </div>
-              <div
-                className={shared.cardValue}
-                style={{ color: SAVINGS_COLOR }}
-              >
-                {formatCurrency(result.finalSavings)}
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalSavings)}
               </div>
               <div className={shared.cardSub}>
                 {formatPercent(inputs.savingsAccountRate)} annual rate
@@ -397,15 +393,9 @@ export default function WhyInvest() {
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Investing Advantage</div>
-              <div
-                className={shared.cardValue}
-                style={{
-                  color:
-                    result.investingAdvantage > 0 ? MARKET_COLOR : undefined,
-                }}
-              >
-                {formatCurrency(result.investingAdvantage)}
+              <div className={shared.cardLabel}>Investing advantage</div>
+              <div className={shared.cardValue}>
+                {formatDollars(result.investingAdvantage)}
               </div>
               <div className={shared.cardSub}>Market minus savings account</div>
             </div>
@@ -424,21 +414,21 @@ export default function WhyInvest() {
                 value="growth"
                 variant="outline-primary"
               >
-                Growth Over Time
+                Growth over time
               </ToggleButton>
               <ToggleButton
                 id="view-delay"
                 value="delay"
                 variant="outline-primary"
               >
-                Cost of Waiting
+                Cost of waiting
               </ToggleButton>
               <ToggleButton
                 id="view-catchup"
                 value="catchup"
                 variant="outline-primary"
               >
-                Catch-Up Calculator
+                Catch-up calculator
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
@@ -446,15 +436,15 @@ export default function WhyInvest() {
           {/* Chart 1 — Growth Over Time */}
           {chartView === "growth" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Portfolio Growth Over Time
+              <h2 className={shared.chartTitle}>
+                Portfolio growth over time
                 {inputs.inflationEnabled && (
-                  <span className="text-muted fs-6">
+                  <span className="text-muted fs-6 fw-normal">
                     {" "}
                     (in today&apos;s dollars)
                   </span>
                 )}
-              </h5>
+              </h2>
               <LazyChart height={380}>
                 {({
                   CartesianGrid,
@@ -469,7 +459,7 @@ export default function WhyInvest() {
                     data={result.yearlyData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="age"
                       label={{
@@ -483,16 +473,21 @@ export default function WhyInvest() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(age) => `Age ${age}`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Line
                       type="monotone"
                       dataKey="market"
-                      name="Market Portfolio"
+                      name="Market portfolio"
                       stroke={MARKET_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -500,7 +495,7 @@ export default function WhyInvest() {
                     <Line
                       type="monotone"
                       dataKey="savings"
-                      name="Savings Account"
+                      name="Savings account"
                       stroke={SAVINGS_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -508,7 +503,7 @@ export default function WhyInvest() {
                     <Line
                       type="monotone"
                       dataKey="contributions"
-                      name="Contributions Only"
+                      name="Contributions only"
                       stroke={CONTRIB_COLOR}
                       strokeWidth={1.5}
                       strokeDasharray="5 3"
@@ -535,17 +530,7 @@ export default function WhyInvest() {
                   <Form.Label className="mb-0">
                     Compare: if someone starts investing at age
                   </Form.Label>
-                  <span
-                    className={styles.catchUpAgeBadge}
-                    style={{
-                      color:
-                        clampedCompAge > inputs.currentAge
-                          ? "#e74c3c"
-                          : clampedCompAge < inputs.currentAge
-                            ? MARKET_COLOR
-                            : undefined,
-                    }}
-                  >
+                  <span className={styles.catchUpAgeBadge}>
                     {clampedCompAge}
                   </span>
                 </div>
@@ -564,34 +549,21 @@ export default function WhyInvest() {
               {/* Summary cards */}
               <div className={shared.summaryCards}>
                 <div className={shared.card}>
-                  <div className={shared.cardLabel}>Required Contribution</div>
-                  <div
-                    className={shared.cardValue}
-                    style={{ color: CATCHUP_COLOR }}
-                  >
-                    {formatCurrency(catchUp.catchUpContrib)}/yr
+                  <div className={shared.cardLabel}>Required contribution</div>
+                  <div className={shared.cardValue}>
+                    {formatDollars(catchUp.catchUpContrib)}/yr
                   </div>
                   <div className={shared.cardSub}>
                     starting age {clampedCompAge} →{" "}
-                    {formatCurrency(result.finalMarket)} at{" "}
+                    {formatDollars(result.finalMarket)} at{" "}
                     {inputs.retirementAge}
                   </div>
                 </div>
                 <div className={shared.card}>
-                  <div className={shared.cardLabel}>vs Your Contribution</div>
-                  <div
-                    className={shared.cardValue}
-                    style={{
-                      color:
-                        catchUp.diffPerYear > 0
-                          ? "#e74c3c"
-                          : catchUp.diffPerYear < 0
-                            ? MARKET_COLOR
-                            : undefined,
-                    }}
-                  >
+                  <div className={shared.cardLabel}>vs your contribution</div>
+                  <div className={shared.cardValue}>
                     {catchUp.diffPerYear > 0 ? "+" : ""}
-                    {formatCurrency(catchUp.diffPerYear)}/yr
+                    {formatDollars(catchUp.diffPerYear)}/yr
                   </div>
                   <div className={shared.cardSub}>
                     {catchUp.diffPerYear > 0
@@ -603,21 +575,13 @@ export default function WhyInvest() {
                 </div>
                 <div className={shared.card}>
                   <div className={shared.cardLabel}>
-                    Total Extra Contributed
+                    Total extra contributed
                   </div>
-                  <div
-                    className={shared.cardValue}
-                    style={{
-                      color:
-                        catchUp.catchUpTotalContrib > catchUp.userTotalContrib
-                          ? "#e74c3c"
-                          : MARKET_COLOR,
-                    }}
-                  >
+                  <div className={shared.cardValue}>
                     {catchUp.catchUpTotalContrib > catchUp.userTotalContrib
                       ? "+"
                       : ""}
-                    {formatCurrency(
+                    {formatDollars(
                       catchUp.catchUpTotalContrib - catchUp.userTotalContrib,
                     )}
                   </div>
@@ -630,15 +594,15 @@ export default function WhyInvest() {
               </div>
 
               {/* Line chart */}
-              <h5 className="text-center mb-3">
-                Investment Growth to Age {inputs.retirementAge}
+              <h2 className={shared.chartTitle}>
+                Investment growth to age {inputs.retirementAge}
                 {inputs.inflationEnabled && (
-                  <span className="text-muted fs-6">
+                  <span className="text-muted fs-6 fw-normal">
                     {" "}
                     (in today&apos;s dollars)
                   </span>
                 )}
-              </h5>
+              </h2>
               <LazyChart height={340}>
                 {({
                   CartesianGrid,
@@ -653,7 +617,7 @@ export default function WhyInvest() {
                     data={catchUp.catchUpData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="age"
                       label={{
@@ -667,16 +631,21 @@ export default function WhyInvest() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(age) => `Age ${age}`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Line
                       type="monotone"
                       dataKey="userPath"
-                      name={`Your path (age ${inputs.currentAge}, ${formatCurrency(annualContrib)}/yr)`}
+                      name={`Your path (age ${inputs.currentAge}, ${formatDollars(annualContrib)}/yr)`}
                       stroke={MARKET_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -685,7 +654,7 @@ export default function WhyInvest() {
                     <Line
                       type="monotone"
                       dataKey="catchUpPath"
-                      name={`Age ${clampedCompAge} path (${formatCurrency(catchUp.catchUpContrib)}/yr)`}
+                      name={`Age ${clampedCompAge} path (${formatDollars(catchUp.catchUpContrib)}/yr)`}
                       stroke={CATCHUP_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -696,7 +665,7 @@ export default function WhyInvest() {
               </LazyChart>
               <p className={shared.chartNote}>
                 Both paths reach the same value (
-                {formatCurrency(result.finalMarket)}) at age{" "}
+                {formatDollars(result.finalMarket)}) at age{" "}
                 {inputs.retirementAge}. Starting{" "}
                 {clampedCompAge > inputs.currentAge
                   ? `${clampedCompAge - inputs.currentAge} years later`
@@ -704,7 +673,7 @@ export default function WhyInvest() {
                     ? `${inputs.currentAge - clampedCompAge} years earlier`
                     : "at the same age"}{" "}
                 {clampedCompAge !== inputs.currentAge &&
-                  `requires ${formatCurrency(Math.abs(catchUp.diffPerYear))}/yr ${catchUp.diffPerYear > 0 ? "more" : "less"}.`}
+                  `requires ${formatDollars(Math.abs(catchUp.diffPerYear))}/yr ${catchUp.diffPerYear > 0 ? "more" : "less"}.`}
               </p>
             </div>
           )}
@@ -712,9 +681,9 @@ export default function WhyInvest() {
           {/* Chart 2 — Cost of Waiting */}
           {chartView === "delay" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Cost of Waiting — Final Balance at Age {inputs.retirementAge}
-              </h5>
+              <h2 className={shared.chartTitle}>
+                Cost of waiting — final balance at age {inputs.retirementAge}
+              </h2>
               <LazyChart height={380}>
                 {({
                   Bar,
@@ -730,11 +699,11 @@ export default function WhyInvest() {
                     data={result.delayData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="startAge"
                       label={{
-                        value: "Age You Start Investing",
+                        value: "Age you start investing",
                         position: "insideBottom",
                         offset: -12,
                       }}
@@ -744,35 +713,36 @@ export default function WhyInvest() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(age) => `Start age: ${age}`}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                       itemStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Bar
                       dataKey="market"
-                      name="Market Portfolio"
+                      name="Market portfolio"
                       fill={MARKET_COLOR}
                       shape={(props: BarShapeProps) => {
                         const entry = result.delayData[props.index];
                         return (
                           <Rectangle
                             {...props}
-                            fill={
-                              entry?.isCurrent
-                                ? MARKET_COLOR_DARK
-                                : MARKET_COLOR
-                            }
-                            fillOpacity={entry?.isCurrent ? 1 : 0.65}
+                            fill={MARKET_COLOR}
+                            fillOpacity={entry?.isCurrent ? 1 : 0.5}
                           />
                         );
                       }}
                     />
                     <Bar
                       dataKey="savings"
-                      name="Savings Account"
+                      name="Savings account"
                       fill={SAVINGS_COLOR}
                       shape={(props: BarShapeProps) => {
                         const entry = result.delayData[props.index];
@@ -780,7 +750,7 @@ export default function WhyInvest() {
                           <Rectangle
                             {...props}
                             fill={SAVINGS_COLOR}
-                            fillOpacity={entry?.isCurrent ? 1 : 0.65}
+                            fillOpacity={entry?.isCurrent ? 1 : 0.5}
                           />
                         );
                       }}
@@ -790,10 +760,10 @@ export default function WhyInvest() {
               </LazyChart>
               <p className={shared.chartNote}>
                 {inputs.startingBalance > 0
-                  ? `Current portfolio (${formatCurrency(inputs.startingBalance)}) compounds to retirement in all scenarios.`
+                  ? `Current portfolio (${formatDollars(inputs.startingBalance)}) compounds to retirement in all scenarios.`
                   : "All scenarios start from $0."}{" "}
                 Solid bars = your current age ({inputs.currentAge}). Each
-                scenario invests {formatCurrency(annualContrib)}/yr until age{" "}
+                scenario invests {formatDollars(annualContrib)}/yr until age{" "}
                 {inputs.retirementAge}.
               </p>
             </div>

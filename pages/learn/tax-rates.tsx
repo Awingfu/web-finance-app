@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import {
-  Alert,
   Form,
   InputGroup,
   ToggleButton,
@@ -8,14 +7,16 @@ import {
 } from "react-bootstrap";
 import type { BarShapeProps } from "recharts";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -37,20 +38,12 @@ import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Colors ────────────────────────────────────────────────────────────────────
 
-const DEDUCTION_COLOR = "#95a5a6";
-const EFFECTIVE_COLOR = "#3498db";
-const MARGINAL_COLOR = "#e74c3c";
+const DEDUCTION_COLOR = CHART.gray;
+const EFFECTIVE_COLOR = CHART.green;
+const MARGINAL_COLOR = CHART.orange;
 
-// One color per bracket tier, green → red as rates rise
-const BRACKET_COLORS = [
-  "#27ae60", // 10%
-  "#2ecc71", // 12%
-  "#f1c40f", // 22%
-  "#e67e22", // 24%
-  "#e74c3c", // 32%
-  "#c0392b", // 35%
-  "#8e44ad", // 37%
-];
+const INCOME_COLOR = CHART.green;
+const TAX_COLOR = CHART.orange;
 
 // ─── Formatters ────────────────────────────────────────────────────────────────
 
@@ -65,7 +58,6 @@ interface BracketSegment {
   income: number;
   tax: number;
   rate: number;
-  isMarginal: boolean;
   color: string;
 }
 
@@ -85,13 +77,11 @@ function buildBracketSegments(
       income: Math.round(dedAmount),
       tax: 0,
       rate: 0,
-      isMarginal: false,
       color: DEDUCTION_COLOR,
     });
   }
 
   const taxable = Math.max(0, grossIncome - stdDed);
-  let bracketIndex = 0;
 
   for (const { min, max, rate } of table.brackets) {
     if (taxable <= min) break;
@@ -102,17 +92,9 @@ function buildBracketSegments(
       income: Math.round(incomeInBracket),
       tax: Math.round(incomeInBracket * rate),
       rate,
-      isMarginal: false,
-      color:
-        BRACKET_COLORS[bracketIndex] ??
-        BRACKET_COLORS[BRACKET_COLORS.length - 1],
+      color: INCOME_COLOR,
     });
-    bracketIndex++;
   }
-
-  // Last bracket segment (not the deduction) is the marginal one
-  const lastBracket = segments.findLast((s) => s.rate > 0);
-  if (lastBracket) lastBracket.isMarginal = true;
 
   return segments;
 }
@@ -211,31 +193,30 @@ export default function TaxRates() {
       <Header titleName="How Federal Income Tax Works" />
 
       <main className={retirementStyles.main}>
-        <h1>How Federal Income Tax Works</h1>
+        <h1>How federal income tax works</h1>
         <p>
-          Federal income tax is progressive: each dollar is only taxed at the
-          rate for that slice of income. Being in the 22% bracket doesn&apos;t
-          mean paying 22% on everything — see why your effective rate is always
-          lower than your marginal rate.
+          Each slice of your income is taxed at its own rate. Being in the 22%
+          bracket doesn&apos;t mean paying 22% on everything, so your average
+          rate is always lower than your top rate.
         </p>
       </main>
 
       <div className={retirementStyles.content}>
         {/* ── FORM ──────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
-          <p className={shared.sectionLabel}>Your Situation</p>
+          <h2 className={shared.sectionLabel}>Your situation</h2>
 
-          <Form.Label>Filing Status</Form.Label>
+          <Form.Label>Filing status</Form.Label>
           <Form.Select
             className="mb-3"
             value={filing}
             onChange={(e) => setFiling(e.target.value as FilingStatus)}
           >
             <option value="single">Single</option>
-            <option value="mfj">Married Filing Jointly</option>
+            <option value="mfj">Married filing jointly</option>
           </Form.Select>
 
-          <Form.Label>Annual Gross Income</Form.Label>
+          <Form.Label>Annual gross income</Form.Label>
           <TooltipOnHover
             text={`Your total gross income before any deductions or taxes. Uses ${TAX_YEAR} U.S. federal brackets.`}
             nest={
@@ -256,42 +237,36 @@ export default function TaxRates() {
             }
           />
 
-          <p className={shared.sectionLabel}>{TAX_YEAR} Tax Snapshot</p>
+          <h2 className={shared.sectionLabel}>{TAX_YEAR} tax snapshot</h2>
 
           <div className={styles.taxSnapshot}>
             <div className={styles.snapshotRow}>
-              <span className={styles.snapshotLabel}>Standard Deduction</span>
+              <span className={styles.snapshotLabel}>Standard deduction</span>
               <span className={styles.snapshotValue}>
-                {formatCurrency(stdDed)}
+                {formatDollars(stdDed)}
               </span>
             </div>
             <div className={styles.snapshotRow}>
-              <span className={styles.snapshotLabel}>Taxable Income</span>
+              <span className={styles.snapshotLabel}>Taxable income</span>
               <span className={styles.snapshotValue}>
-                {formatCurrency(taxableIncome)}
+                {formatDollars(taxableIncome)}
               </span>
             </div>
             <div className={styles.snapshotRow}>
-              <span className={styles.snapshotLabel}>Total Federal Tax</span>
+              <span className={styles.snapshotLabel}>Total federal tax</span>
               <span className={styles.snapshotValue}>
-                {formatCurrency(totalTax)}
+                {formatDollars(totalTax)}
               </span>
             </div>
             <div className={styles.snapshotRow}>
-              <span className={styles.snapshotLabel}>Effective Rate</span>
-              <span
-                className={styles.snapshotValue}
-                style={{ color: EFFECTIVE_COLOR }}
-              >
+              <span className={styles.snapshotLabel}>Effective rate</span>
+              <span className={styles.snapshotValue}>
                 {isBelowDeduction ? "0%" : formatPercent(effectiveRate)}
               </span>
             </div>
             <div className={styles.snapshotRow}>
-              <span className={styles.snapshotLabel}>Marginal Rate</span>
-              <span
-                className={styles.snapshotValue}
-                style={{ color: MARGINAL_COLOR }}
-              >
+              <span className={styles.snapshotLabel}>Marginal rate</span>
+              <span className={styles.snapshotValue}>
                 {marginalRate > 0 ? formatPercent(marginalRate) : "0%"}
               </span>
             </div>
@@ -299,63 +274,44 @@ export default function TaxRates() {
         </Form>
 
         {/* ── RESULTS ───────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
-          <Alert variant="info" className="mb-3">
-            {isBelowDeduction ? (
-              <>
-                Your income ({formatCurrency(grossIncome)}) is fully covered by
-                the standard deduction.{" "}
-                <strong>You owe $0 in federal income tax.</strong>
-              </>
-            ) : (
-              <>
-                Your{" "}
-                <strong style={{ color: MARGINAL_COLOR }}>
-                  marginal rate is {formatPercent(marginalRate)}
-                </strong>
-                , but your{" "}
-                <strong style={{ color: EFFECTIVE_COLOR }}>
-                  effective rate is only {formatPercent(effectiveRate)}
-                </strong>
-                .
-                {bracketSavings !== null && bracketSavings > 100 && (
-                  <>
-                    {" "}
-                    That&apos;s{" "}
-                    <strong>{formatCurrency(bracketSavings)}</strong> less than
-                    a flat {formatPercent(marginalRate)} tax on your full
-                    income.
-                  </>
-                )}
-              </>
-            )}
-          </Alert>
+        <div role="region" aria-label="Results" className={shared.results}>
+          {isBelowDeduction ? (
+            <ResultHeadline label="Your federal income tax is" value="$0">
+              Your {formatDollars(grossIncome)} income is fully covered by the
+              standard deduction.
+            </ResultHeadline>
+          ) : (
+            <ResultHeadline
+              label="On average, you pay"
+              value={formatPercent(effectiveRate)}
+            >
+              Your top (marginal) rate is {formatPercent(marginalRate)}, but
+              only your last dollars are taxed at it.
+              {bracketSavings !== null &&
+                bracketSavings > 100 &&
+                ` You pay ${formatDollars(bracketSavings)} less than a flat ${formatPercent(marginalRate)} on everything.`}
+            </ResultHeadline>
+          )}
 
           {/* Summary cards */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Total Federal Tax</div>
-              <div className={shared.cardValue}>{formatCurrency(totalTax)}</div>
+              <div className={shared.cardLabel}>Total federal tax</div>
+              <div className={shared.cardValue}>{formatDollars(totalTax)}</div>
               <div className={shared.cardSub}>
-                {formatCurrency(takeHome)} take-home
+                {formatDollars(takeHome)} take-home
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Effective Rate</div>
-              <div
-                className={shared.cardValue}
-                style={{ color: EFFECTIVE_COLOR }}
-              >
+              <div className={shared.cardLabel}>Effective rate</div>
+              <div className={shared.cardValue}>
                 {isBelowDeduction ? "0%" : formatPercent(effectiveRate)}
               </div>
               <div className={shared.cardSub}>Average rate on all income</div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Marginal Rate</div>
-              <div
-                className={shared.cardValue}
-                style={{ color: MARGINAL_COLOR }}
-              >
+              <div className={shared.cardLabel}>Marginal rate</div>
+              <div className={shared.cardValue}>
                 {marginalRate > 0 ? formatPercent(marginalRate) : "0%"}
               </div>
               <div className={shared.cardSub}>Rate on your next dollar</div>
@@ -375,14 +331,14 @@ export default function TaxRates() {
                 value="breakdown"
                 variant="outline-primary"
               >
-                Bracket Breakdown
+                Bracket breakdown
               </ToggleButton>
               <ToggleButton
                 id="view-rates"
                 value="rates"
                 variant="outline-primary"
               >
-                Rate Curves
+                Rate curves
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
@@ -390,42 +346,32 @@ export default function TaxRates() {
           {/* Chart 1 — Bracket Breakdown */}
           {chartView === "breakdown" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                How Your Income Is Taxed by Bracket
-              </h5>
+              <h2 className={shared.chartTitle}>
+                How your income is taxed by bracket
+              </h2>
 
-              {/* Custom legend */}
-              <div className={styles.bracketLegend}>
-                {breakdownData.map((seg, i) => (
-                  <div key={i} className={styles.legendItem}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{
-                        backgroundColor: seg.color,
-                        opacity: seg.isMarginal ? 1 : 0.65,
-                      }}
-                    />
-                    <span>
-                      {seg.name}
-                      {seg.isMarginal && (
-                        <span className={styles.marginalTag}> ← marginal</span>
-                      )}
-                    </span>
-                  </div>
-                ))}
-                <div className={styles.legendOpacityHint}>
-                  <span className={styles.legendSwatchPair}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{ backgroundColor: "#888", opacity: 0.8 }}
-                    />
-                    <span
-                      className={styles.legendSwatch}
-                      style={{ backgroundColor: "#888", opacity: 0.3 }}
-                    />
-                  </span>
-                  <span>income · tax</span>
-                </div>
+              <div className={shared.chartLegend}>
+                <span>
+                  <span
+                    className={shared.swatch}
+                    style={{ background: DEDUCTION_COLOR }}
+                  />
+                  Tax-free income
+                </span>
+                <span>
+                  <span
+                    className={shared.swatch}
+                    style={{ background: INCOME_COLOR }}
+                  />
+                  Taxed income
+                </span>
+                <span>
+                  <span
+                    className={shared.swatch}
+                    style={{ background: TAX_COLOR }}
+                  />
+                  Tax owed
+                </span>
               </div>
 
               <LazyChart height={360}>
@@ -442,14 +388,14 @@ export default function TaxRates() {
                     data={breakdownData}
                     margin={{ top: 4, right: 20, left: 10, bottom: 10 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis dataKey="name" />
                     <YAxis tickFormatter={formatChartDollar} width={65} />
                     <Tooltip
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                       itemStyle={tooltipLabelStyle}
@@ -462,31 +408,21 @@ export default function TaxRates() {
                         <Rectangle
                           {...props}
                           fill={breakdownData[props.index]?.color}
-                          fillOpacity={
-                            breakdownData[props.index]?.isMarginal ? 1 : 0.65
-                          }
                         />
                       )}
                     />
                     <Bar
                       dataKey="tax"
                       name="Tax owed"
+                      fill={TAX_COLOR}
                       radius={[4, 4, 0, 0]}
-                      shape={(props: BarShapeProps) => (
-                        <Rectangle
-                          {...props}
-                          fill={breakdownData[props.index]?.color}
-                          fillOpacity={0.35}
-                        />
-                      )}
                     />
                   </BarChart>
                 )}
               </LazyChart>
               <p className={shared.chartNote}>
-                Taller bars = income in that bracket. Shorter bars = tax owed
-                from that bracket. Only income <em>within</em> your top bracket
-                is taxed at your marginal rate (
+                Only income <em>within</em> your top bracket is taxed at your
+                marginal rate (
                 {marginalRate > 0 ? formatPercent(marginalRate) : "0%"}).
               </p>
             </div>
@@ -495,9 +431,9 @@ export default function TaxRates() {
           {/* Chart 2 — Rate Curves */}
           {chartView === "rates" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Effective vs Marginal Rate as Income Rises
-              </h5>
+              <h2 className={shared.chartTitle}>
+                Effective vs marginal rate as income rises
+              </h2>
               <LazyChart height={380}>
                 {({
                   Area,
@@ -514,14 +450,14 @@ export default function TaxRates() {
                     data={rateCurveData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 28 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="income"
                       type="number"
                       domain={[0, maxCurveIncome]}
                       tickFormatter={formatChartDollar}
                       label={{
-                        value: "Gross Income",
+                        value: "Gross income",
                         position: "insideBottom",
                         offset: -14,
                       }}
@@ -537,16 +473,21 @@ export default function TaxRates() {
                         name: string | undefined,
                       ) => [`${(value ?? 0).toFixed(1)}%`, name ?? ""]}
                       labelFormatter={(income) =>
-                        `Income: ${formatCurrency(income as number)}`
+                        `Income: ${formatDollars(income as number)}`
                       }
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Area
                       type="monotone"
                       dataKey="effectiveRate"
-                      name="Effective Rate"
+                      name="Effective rate"
                       stroke={EFFECTIVE_COLOR}
                       fill={EFFECTIVE_COLOR}
                       fillOpacity={0.15}
@@ -556,7 +497,7 @@ export default function TaxRates() {
                     <Line
                       type="stepAfter"
                       dataKey="marginalRate"
-                      name="Marginal Rate"
+                      name="Marginal rate"
                       stroke={MARGINAL_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -565,13 +506,15 @@ export default function TaxRates() {
                     {grossIncome > 0 && (
                       <ReferenceLine
                         x={grossIncome}
-                        stroke="#888"
+                        stroke={CHART.ink}
                         strokeDasharray="4 3"
                         label={{
                           value: "Your income",
-                          position: "insideTopRight",
+                          position:
+                            grossIncome < maxCurveIncome / 2
+                              ? "insideTopLeft"
+                              : "insideTopRight",
                           fontSize: 11,
-                          fill: "#888",
                         }}
                       />
                     )}
@@ -579,13 +522,10 @@ export default function TaxRates() {
                 )}
               </LazyChart>
               <p className={shared.chartNote}>
-                The{" "}
-                <span style={{ color: EFFECTIVE_COLOR }}>effective rate</span>{" "}
-                (solid) rises smoothly. The{" "}
-                <span style={{ color: MARGINAL_COLOR }}>marginal rate</span>{" "}
-                (dashed) jumps at each bracket boundary. The gap between them is
-                the benefit of progressive taxation — lower dollars are always
-                taxed at lower rates.
+                The <strong>effective rate</strong> (solid) rises smoothly. The{" "}
+                <strong>marginal rate</strong> (dashed) jumps at each bracket
+                boundary. The gap between them is the benefit of progressive
+                taxation — lower dollars are always taxed at lower rates.
               </p>
             </div>
           )}
@@ -593,11 +533,11 @@ export default function TaxRates() {
       </div>
 
       {/* ── EDUCATIONAL SECTION ───────────────────────────────────────────────── */}
-      <div className={styles.learnSection}>
-        <h2 className="text-center mb-4">Understanding Tax Rates</h2>
-        <div className={styles.learnGrid}>
-          <div className={styles.learnCard}>
-            <h4>Marginal Rate</h4>
+      <div className={shared.learnSection}>
+        <h2>Understanding tax rates</h2>
+        <div className={shared.learnGrid}>
+          <div className={shared.learnCard}>
+            <h3>Marginal rate</h3>
             <p>
               Your <strong>marginal rate</strong> is the tax rate on your{" "}
               <em>next dollar</em> of income. If you&apos;re in the 22% bracket,
@@ -609,8 +549,8 @@ export default function TaxRates() {
               contribution save me this year?&rdquo;
             </p>
           </div>
-          <div className={styles.learnCard}>
-            <h4>Effective Rate</h4>
+          <div className={shared.learnCard}>
+            <h3>Effective rate</h3>
             <p>
               Your <strong>effective rate</strong> is your total tax bill
               divided by your gross income. It reflects what you{" "}
@@ -622,8 +562,8 @@ export default function TaxRates() {
               year-over-year, or plan your budget around the total tax owed.
             </p>
           </div>
-          <div className={styles.learnCard}>
-            <h4>The Bracket Myth</h4>
+          <div className={shared.learnCard}>
+            <h3>The bracket myth</h3>
             <p>
               A common fear: &ldquo;If I earn one more dollar and move into the
               22% bracket, all my income gets taxed at 22%.&rdquo;{" "}

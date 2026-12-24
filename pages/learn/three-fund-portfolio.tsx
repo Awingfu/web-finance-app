@@ -6,10 +6,17 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer, LazyChart } from "../../src/components";
+import {
+  Footer,
+  Header,
+  LazyChart,
+  ResultHeadline,
+  SplitBar,
+} from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatChartDollar,
 } from "../../src/utils";
@@ -124,29 +131,55 @@ function calcGrowth(
 // ─── Comparison portfolios ───────────────────────────────────────────────────
 
 const COMPARE_PORTFOLIOS = [
-  { name: "All Bonds", usW: 0, intlW: 0, bondsW: 1, color: "#e67e22" },
-  { name: "Conservative", usW: 0.4, intlW: 0.2, bondsW: 0.4, color: "#3498db" },
+  { name: "All bonds", usW: 0, intlW: 0, bondsW: 1 },
+  { name: "Conservative", usW: 0.4, intlW: 0.2, bondsW: 0.4 },
   {
-    name: "Classic 3-Fund",
+    name: "Classic 3-fund",
     usW: 0.6,
     intlW: 0.2,
     bondsW: 0.2,
-    color: "#2ecc71",
   },
-  { name: "Aggressive", usW: 0.8, intlW: 0.2, bondsW: 0, color: "#9b59b6" },
-  { name: "All US", usW: 1, intlW: 0, bondsW: 0, color: "#e74c3c" },
-  { name: "All Intl", usW: 0, intlW: 1, bondsW: 0, color: "#1abc9c" },
+  { name: "Aggressive", usW: 0.8, intlW: 0.2, bondsW: 0 },
+  { name: "All US", usW: 1, intlW: 0, bondsW: 0 },
+  { name: "All intl", usW: 0, intlW: 1, bondsW: 0 },
 ] as const;
+
+// ─── Chart labels ────────────────────────────────────────────────────────────
+
+/** A comparison portfolio, labelled on the chart so it doesn't need its own color */
+const NamedPoint = ({
+  cx = 0,
+  cy = 0,
+  name,
+}: {
+  cx?: number;
+  cy?: number;
+  name: string;
+}) => (
+  <g>
+    <circle cx={cx} cy={cy} r={5} fill={CHART.ink} />
+    {/* All US sits right beside Aggressive, so its label goes above the dot */}
+    <text
+      x={name === "All US" ? cx : cx + 9}
+      y={name === "All US" ? cy - 11 : cy + 14}
+      textAnchor={name === "All US" ? "middle" : "start"}
+      fontSize={13}
+      fill={CHART.ink}
+    >
+      {name}
+    </text>
+  </g>
+);
 
 // ─── Presets ─────────────────────────────────────────────────────────────────
 
 const PRESETS = [
   { label: "All US", stocksPct: 100, usPct: 100 },
   { label: "Aggressive", stocksPct: 100, usPct: 80 },
-  { label: "All International", stocksPct: 100, usPct: 0 },
-  { label: "Classic 3-Fund", stocksPct: 80, usPct: 75 },
+  { label: "All international", stocksPct: 100, usPct: 0 },
+  { label: "Classic 3-fund", stocksPct: 80, usPct: 75 },
   { label: "Conservative", stocksPct: 60, usPct: 67 },
-  { label: "All Bonds", stocksPct: 0, usPct: 75 },
+  { label: "All bonds", stocksPct: 0, usPct: 75 },
 ] as const;
 
 // ─── Chart helpers ───────────────────────────────────────────────────────────
@@ -213,7 +246,6 @@ export default function ThreeFundPortfolio() {
           y: parseFloat((expectedReturn * 100).toFixed(2)),
           sharpe: parseFloat(sharpe.toFixed(2)),
           name: p.name,
-          color: p.color,
         };
       }),
     [],
@@ -252,7 +284,6 @@ export default function ThreeFundPortfolio() {
       const s = calcStats(p.usW, p.intlW, p.bondsW);
       return {
         name: p.name,
-        color: p.color,
         return: parseFloat((s.expectedReturn * 100).toFixed(2)),
         volatility: parseFloat((s.volatility * 100).toFixed(2)),
         sharpe: parseFloat(s.sharpe.toFixed(3)),
@@ -261,14 +292,15 @@ export default function ThreeFundPortfolio() {
     return [
       ...base,
       {
-        name: "Your Portfolio",
-        color: "#0070f3",
+        name: "Your portfolio",
         return: parseFloat((stats.expectedReturn * 100).toFixed(2)),
         volatility: parseFloat((stats.volatility * 100).toFixed(2)),
         sharpe: parseFloat(stats.sharpe.toFixed(3)),
       },
     ];
   }, [stats]);
+
+  const finalYear = growthData[growthData.length - 1];
 
   const usDisplay = Math.round(usW * 100);
   const intlDisplay = Math.round(intlW * 100);
@@ -279,19 +311,18 @@ export default function ThreeFundPortfolio() {
       <Header titleName="3-Fund Portfolio" />
 
       <main className={retirementStyles.main}>
-        <h1>The 3-Fund Portfolio</h1>
+        <h1>The 3-fund portfolio</h1>
         <p>
-          The simplest, most diversified approach to long-term investing —
-          recommended by Bogleheads. Adjust the sliders to see how US stocks,
-          international stocks, and bonds affect expected return, risk, and
-          long-term growth.
+          A simple, widely spread mix of US stocks, international stocks and
+          bonds. Move the sliders to see how each one changes your expected
+          return and risk.
         </p>
       </main>
 
       <div className={retirementStyles.content}>
         {/* ── Inputs ───────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
-          <p className={shared.sectionLabel}>Portfolio Allocation</p>
+          <h2 className={shared.sectionLabel}>Portfolio allocation</h2>
 
           <div className={styles.presets}>
             {PRESETS.map((p) => (
@@ -351,36 +382,21 @@ export default function ThreeFundPortfolio() {
             </>
           )}
 
-          {/* Allocation bar */}
-          <div className={styles.allocationBar}>
-            {usDisplay > 0 && (
-              <div className={styles.barUs} style={{ width: `${usDisplay}%` }}>
-                {usDisplay >= 12 && <span>US {usDisplay}%</span>}
-              </div>
-            )}
-            {intlDisplay > 0 && (
-              <div
-                className={styles.barIntl}
-                style={{ width: `${intlDisplay}%` }}
-              >
-                {intlDisplay >= 12 && <span>Intl {intlDisplay}%</span>}
-              </div>
-            )}
-            {bondsDisplay > 0 && (
-              <div
-                className={styles.barBonds}
-                style={{ width: `${bondsDisplay}%` }}
-              >
-                {bondsDisplay >= 12 && <span>Bonds {bondsDisplay}%</span>}
-              </div>
-            )}
-          </div>
+          <SplitBar
+            parts={[
+              { label: "US stocks", value: usDisplay, color: CHART.blue },
+              {
+                label: "International",
+                value: intlDisplay,
+                color: CHART.green,
+              },
+              { label: "Bonds", value: bondsDisplay, color: CHART.orange },
+            ]}
+          />
 
-          <p className={shared.sectionLabel} style={{ marginTop: "2rem" }}>
-            Projection Settings
-          </p>
+          <h2 className={shared.sectionLabel}>Projection settings</h2>
 
-          <Form.Label>Starting Amount</Form.Label>
+          <Form.Label>Starting amount</Form.Label>
           <InputGroup className="mb-3">
             <InputGroup.Text>$</InputGroup.Text>
             <Form.Control
@@ -393,7 +409,7 @@ export default function ThreeFundPortfolio() {
             />
           </InputGroup>
 
-          <Form.Label>Time Horizon</Form.Label>
+          <Form.Label>Time horizon</Form.Label>
           <Form.Select
             className="mb-3"
             value={years}
@@ -408,26 +424,33 @@ export default function ThreeFundPortfolio() {
         </Form>
 
         {/* ── Results ──────────────────────────────────────────────────── */}
-        <div className={shared.results}>
-          <p className={shared.sectionLabel}>Portfolio Statistics</p>
+        <div role="region" aria-label="Results" className={shared.results}>
+          <ResultHeadline
+            label={`In ${years} years, ${formatDollars(initial)} could grow to`}
+            value={formatDollars(finalYear.median)}
+          >
+            That&apos;s the middle outcome. In this projection, 80% of outcomes
+            fall between {formatDollars(finalYear.p10)} and{" "}
+            {formatDollars(finalYear.p90)}.
+          </ResultHeadline>
 
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Expected Annual Return</div>
+              <div className={shared.cardLabel}>Expected annual return</div>
               <div className={shared.cardValue}>
                 {formatPercent(stats.expectedReturn)}
               </div>
               <div className={shared.cardSub}>weighted average</div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Annual Volatility</div>
+              <div className={shared.cardLabel}>Annual volatility</div>
               <div className={shared.cardValue}>
                 {formatPercent(stats.volatility)}
               </div>
               <div className={shared.cardSub}>std. deviation</div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Sharpe Ratio</div>
+              <div className={shared.cardLabel}>Sharpe ratio</div>
               <div className={shared.cardValue}>{stats.sharpe.toFixed(2)}</div>
               <div className={shared.cardSub}>
                 +{stats.sharpe.toFixed(2)}% above risk-free per 1% of volatility
@@ -455,7 +478,7 @@ export default function ThreeFundPortfolio() {
                 value="risk-return"
                 variant="outline-primary"
               >
-                Risk vs Return
+                Risk vs return
               </ToggleButton>
               <ToggleButton
                 id="view-compare"
@@ -470,11 +493,11 @@ export default function ThreeFundPortfolio() {
           {/* ── Chart 1: Growth Projection ───────────────────────────── */}
           {chartView === "growth" && (
             <div className={shared.chartWrap}>
+              <h2 className={shared.chartTitle}>How your money could grow</h2>
               <p className={shared.chartNote}>
-                Solid line is your portfolio median with 80% probability range
-                (P10–P90). Dashed gray is Classic 3-Fund (60/20/20) as
-                reference. {years}-year horizon, {formatCurrency(initial)} lump
-                sum.
+                The shaded area holds 80% of likely outcomes. The dashed line is
+                the classic mix of 60% US, 20% international and 20% bonds.{" "}
+                {years}-year horizon, {formatDollars(initial)} lump sum.
               </p>
               <LazyChart height={340}>
                 {({
@@ -491,7 +514,7 @@ export default function ThreeFundPortfolio() {
                     data={growthData}
                     margin={{ top: 8, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="year"
                       label={{
@@ -511,22 +534,24 @@ export default function ThreeFundPortfolio() {
                             <div className={styles.tooltipLabel}>
                               Year {label}
                             </div>
-                            <div style={{ color: "#0070f3" }}>
-                              Your Portfolio: {formatCurrency(d.median)}
-                            </div>
+                            <div>Your Portfolio: {formatDollars(d.median)}</div>
                             <div className={styles.tooltipMuted}>
-                              Range: {formatCurrency(d.p10)} –{" "}
-                              {formatCurrency(d.p90)}
+                              Range: {formatDollars(d.p10)} –{" "}
+                              {formatDollars(d.p90)}
                             </div>
-                            <div style={{ color: "#6c757d" }}>
-                              Classic 3-Fund:{" "}
-                              {formatCurrency(d.threeFundMedian)}
+                            <div>
+                              Classic 3-Fund: {formatDollars(d.threeFundMedian)}
                             </div>
                           </div>
                         );
                       }}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     <Area
                       dataKey="bandLow"
                       stackId="band"
@@ -537,25 +562,25 @@ export default function ThreeFundPortfolio() {
                     <Area
                       dataKey="bandHeight"
                       stackId="band"
-                      fill="#0070f3"
-                      fillOpacity={0.15}
+                      fill={CHART.green}
+                      fillOpacity={0.18}
                       stroke="none"
-                      name="P10–P90 range"
+                      name="Likely range"
                     />
                     <Line
                       dataKey="median"
-                      stroke="#0070f3"
+                      stroke={CHART.green}
                       strokeWidth={2}
                       dot={false}
-                      name="Your Portfolio"
+                      name="Your portfolio"
                     />
                     <Line
                       dataKey="threeFundMedian"
-                      stroke="#6c757d"
+                      stroke={CHART.gray}
                       strokeWidth={2}
                       strokeDasharray="5 5"
                       dot={false}
-                      name="Classic 3-Fund (60/20/20)"
+                      name="Classic 3-fund (60/20/20)"
                     />
                   </ComposedChart>
                 )}
@@ -566,8 +591,9 @@ export default function ThreeFundPortfolio() {
           {/* ── Chart 2: Risk vs Return Scatter ──────────────────────── */}
           {chartView === "risk-return" && (
             <div className={shared.chartWrap}>
+              <h2 className={shared.chartTitle}>Risk and return</h2>
               <p className={shared.chartNote}>
-                Blue dashed line — every point on it has the same Sharpe ratio (
+                Every point on the dashed line has the same Sharpe ratio (
                 {stats.sharpe.toFixed(2)}) as your portfolio. Portfolios above
                 the line are more efficient. <strong>Sharpe ratio</strong> =
                 (return − 4% risk-free) ÷ volatility.
@@ -586,14 +612,14 @@ export default function ThreeFundPortfolio() {
                   <ScatterChart
                     margin={{ top: 30, right: 30, left: 10, bottom: 40 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       type="number"
                       dataKey="x"
                       domain={[3, 18]}
                       tickFormatter={(v) => `${v}%`}
                       label={{
-                        value: "Annual Volatility (risk)",
+                        value: "Annual volatility (risk)",
                         position: "insideBottom",
                         offset: -20,
                       }}
@@ -604,7 +630,7 @@ export default function ThreeFundPortfolio() {
                       domain={[3, 12]}
                       tickFormatter={(v) => `${Number(v)}%`}
                       label={{
-                        value: "Expected Return (%)",
+                        value: "Expected return (%)",
                         angle: -90,
                         position: "insideLeft",
                         style: { textAnchor: "middle" },
@@ -643,7 +669,7 @@ export default function ThreeFundPortfolio() {
                     <Scatter
                       data={isoSharpeLineData}
                       line={{
-                        stroke: "#0070f3",
+                        stroke: CHART.green,
                         strokeWidth: 1.5,
                         strokeDasharray: "6 3",
                         strokeOpacity: 0.5,
@@ -657,8 +683,8 @@ export default function ThreeFundPortfolio() {
                     {/* Feasible set background */}
                     <Scatter
                       data={frontierData}
-                      fill="#adb5bd"
-                      opacity={0.4}
+                      fill={CHART.gray}
+                      opacity={0.35}
                       legendType="none"
                       name="bg"
                     />
@@ -673,23 +699,27 @@ export default function ThreeFundPortfolio() {
                           key={p.name}
                           name={p.name}
                           data={[point]}
-                          fill={p.color}
+                          fill={CHART.ink}
+                          legendType="none"
+                          shape={(props: { cx?: number; cy?: number }) => (
+                            <NamedPoint {...props} name={p.name} />
+                          )}
                         />
                       );
                     })}
 
                     {/* Your portfolio */}
                     <Scatter
-                      name="Your Portfolio"
+                      name="Your portfolio"
                       data={userScatterPoint}
-                      fill="#0070f3"
+                      fill={CHART.green}
                       shape={(props: { cx?: number; cy?: number }) => (
                         <circle
                           cx={props.cx ?? 0}
                           cy={props.cy ?? 0}
                           r={9}
-                          fill="#0070f3"
-                          stroke="white"
+                          fill={CHART.green}
+                          stroke={CHART.gap}
                           strokeWidth={2}
                         />
                       )}
@@ -703,6 +733,7 @@ export default function ThreeFundPortfolio() {
           {/* ── Chart 3: Compare Portfolios ──────────────────────────── */}
           {chartView === "compare" && (
             <div className={shared.chartWrap}>
+              <h2 className={shared.chartTitle}>How the mixes compare</h2>
               <div className={styles.compareToggle}>
                 <ToggleButtonGroup
                   type="radio"
@@ -716,7 +747,7 @@ export default function ThreeFundPortfolio() {
                     value="return"
                     variant="outline-secondary"
                   >
-                    Expected Return
+                    Expected return
                   </ToggleButton>
                   <ToggleButton
                     id="metric-vol"
@@ -730,7 +761,7 @@ export default function ThreeFundPortfolio() {
                     value="sharpe"
                     variant="outline-secondary"
                   >
-                    Sharpe Ratio
+                    Sharpe ratio
                   </ToggleButton>
                 </ToggleButtonGroup>
               </div>
@@ -754,17 +785,23 @@ export default function ThreeFundPortfolio() {
                 }) => (
                   <BarChart
                     data={compareData}
+                    layout="vertical"
                     margin={{ top: 8, right: 20, left: 10, bottom: 8 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="name" tick={false} axisLine={false} />
-                    <YAxis
+                    <CartesianGrid horizontal={false} />
+                    <XAxis
+                      type="number"
                       tickFormatter={(v) =>
                         compareMetric === "sharpe"
                           ? (v as number).toFixed(2)
                           : `${v}%`
                       }
-                      width={55}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      interval={0}
+                      width={105}
                     />
                     <Tooltip
                       formatter={(value) => [
@@ -772,10 +809,10 @@ export default function ThreeFundPortfolio() {
                           ? (value as number).toFixed(2)
                           : `${value}%`,
                         compareMetric === "return"
-                          ? "Expected Return"
+                          ? "Expected return"
                           : compareMetric === "volatility"
                             ? "Volatility"
-                            : "Sharpe Ratio",
+                            : "Sharpe ratio",
                       ]}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
@@ -783,39 +820,32 @@ export default function ThreeFundPortfolio() {
                     />
                     <Bar
                       dataKey={compareMetric}
-                      radius={[4, 4, 0, 0]}
+                      radius={[0, 4, 4, 0]}
                       shape={(props: BarShapeProps) => (
                         <Rectangle
                           {...props}
-                          fill={compareData[props.index]?.color}
+                          fill={
+                            compareData[props.index]?.name === "Your portfolio"
+                              ? CHART.green
+                              : CHART.gray
+                          }
                         />
                       )}
                     />
                   </BarChart>
                 )}
               </LazyChart>
-              <div className={styles.compareLegend}>
-                {compareData.map((entry) => (
-                  <div key={entry.name} className={styles.legendItem}>
-                    <span
-                      className={styles.legendSwatch}
-                      style={{ background: entry.color }}
-                    />
-                    <span>{entry.name}</span>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* ── Educational Section ──────────────────────────────────────────── */}
-      <div className={styles.learnSection}>
-        <p className={shared.sectionLabel}>Why Each Component?</p>
-        <div className={styles.learnGrid}>
-          <div className={styles.learnCard}>
-            <div className={styles.learnCardHeader}>US Total Market</div>
+      <div className={shared.learnSection}>
+        <h2 className={shared.sectionLabel}>Why each component?</h2>
+        <div className={shared.learnGrid}>
+          <div className={shared.learnCard}>
+            <h3>US total market</h3>
             <p>
               Owns every publicly traded US company — thousands of stocks in one
               fund. Low cost and broadly diversified within the world&apos;s
@@ -826,8 +856,8 @@ export default function ThreeFundPortfolio() {
               Example funds: VTI (Vanguard), FZROX (Fidelity), SWTSX (Schwab)
             </p>
           </div>
-          <div className={styles.learnCard}>
-            <div className={styles.learnCardHeader}>International Stocks</div>
+          <div className={shared.learnCard}>
+            <h3>International stocks</h3>
             <p>
               Developed and emerging market companies outside the US. Reduces
               concentration risk — the US is only ~60% of world market cap.
@@ -838,8 +868,8 @@ export default function ThreeFundPortfolio() {
               Example funds: VXUS (Vanguard), FZILX (Fidelity), SWISX (Schwab)
             </p>
           </div>
-          <div className={styles.learnCard}>
-            <div className={styles.learnCardHeader}>US Bonds</div>
+          <div className={shared.learnCard}>
+            <h3>US bonds</h3>
             <p>
               Lower return, lower risk. Bonds tend to hold value (or rise) when
               stocks fall, providing stability and a rebalancing buffer. More

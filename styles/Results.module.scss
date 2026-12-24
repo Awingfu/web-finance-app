@@ -1,0 +1,166 @@
+// Building blocks for the results panel and forms (src/components)
+
+@use "breakpoints" as *;
+
+// ── ResultHeadline ────────────────────────────────────────────────────────────
+
+.headline {
+  p {
+    margin: 0;
+    color: var(--panel-text);
+  }
+
+  .headlineLabel {
+    font-weight: 600;
+  }
+
+  .headlineValue {
+    margin: 0.25rem 0 0.5rem;
+    font-size: clamp(2.5rem, 1.6rem + 3.8vw, 4rem);
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--bs-primary);
+    overflow-wrap: anywhere;
+  }
+}
+
+// ── SplitBar ──────────────────────────────────────────────────────────────────
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+
+  span {
+    min-width: 2px;
+  }
+}
+
+.barLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.125rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+// ── FormRow ───────────────────────────────────────────────────────────────────
+
+.rows {
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.row {
+  border-top: 1px solid var(--bs-border-color);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 52px;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover .rowTitle {
+      color: var(--bs-primary);
+    }
+  }
+
+  &[open] .chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.rowTitle {
+  flex: 1;
+  font-weight: 600;
+}
+
+.rowValue {
+  text-align: right;
+  color: var(--bs-secondary-color);
+}
+
+.rowBody {
+  padding: 0.25rem 0 1.25rem;
+}
+
+.chevron {
+  flex: none;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  > * {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
+}
+
+// ── PhoneCollapse ─────────────────────────────────────────────────────────────
+
+.collapseButton {
+  display: none;
+
+  @media screen and (max-width: $small) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    margin-bottom: -0.75rem;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--panel-border);
+    background: none;
+    font-weight: 600;
+    color: var(--bs-primary);
+
+    &[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+.collapse {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.collapsed {
+  @media screen and (max-width: $small) {
+    display: none;
+  }
+}

@@ -39,12 +39,38 @@ $dropdown-link-active-bg: $primary;
 :root {
   --input-border: #b9c7c0;
   --accent-contrast: #fff; // text on top of --bs-primary
+
+  // Results panel
+  --panel-bg: #e6f3ec;
+  --panel-text: #3f5a4e;
+  --panel-border: #bfd8cb;
+
+  // Charts. Pages use these through src/utils/chartColors.ts
+  --chart-green: #0f8a66;
+  --chart-blue: #2f6fc4;
+  --chart-orange: #e0862a;
+  --chart-purple: #7a55c7;
+  --chart-pink: #d9669a;
+  --chart-gold: #b58a00;
+  --chart-gray: #84958d;
 }
 
 [data-bs-theme="dark"] {
   color-scheme: dark;
   --input-border: #4b6057;
   --accent-contrast: #08251b;
+
+  --panel-bg: #16241e;
+  --panel-text: #b9cbc2;
+  --panel-border: #30463c;
+
+  --chart-green: #1f9e78;
+  --chart-blue: #4a86dc;
+  --chart-orange: #cf7a22;
+  --chart-purple: #8f6fdc;
+  --chart-pink: #cc5f91;
+  --chart-gold: #a88416;
+  --chart-gray: #7f9188;
 
   // The light-mode green is too dark to read on a dark page
   --bs-primary: #6fd6ae;
@@ -135,6 +161,7 @@ h1 {
 // ── Option switches (ToggleButtonGroup) ───────────────────────────────────────
 
 .btn-group {
+  max-width: 100%;
   gap: 4px;
   padding: 4px;
   background: var(--bs-secondary-bg);
@@ -241,4 +268,41 @@ tr > td:not(:first-child) {
 
 tfoot {
   font-weight: bold;
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+// Recharts sets its own colors on each element, which only suit a light page
+
+.recharts-wrapper {
+  font-size: 0.875rem;
+}
+
+.recharts-cartesian-axis-tick-value {
+  fill: var(--bs-secondary-color);
+}
+
+.recharts-label {
+  fill: var(--bs-body-color);
+}
+
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line,
+.recharts-cartesian-grid line {
+  stroke: var(--bs-border-color);
+}
+
+.recharts-tooltip-cursor {
+  stroke: var(--bs-secondary-color);
+}
+
+.recharts-rectangle.recharts-tooltip-cursor {
+  fill: var(--bs-body-color);
+  fill-opacity: 0.07;
+  stroke: none;
+}
+
+// The swatch shows which series it is, so the text can stay easy to read
+.recharts-legend-item-text,
+.recharts-tooltip-item {
+  color: var(--bs-body-color) !important;
 }

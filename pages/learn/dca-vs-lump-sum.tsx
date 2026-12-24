@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import {
-  Alert,
   Form,
   InputGroup,
   ToggleButton,
@@ -8,14 +7,16 @@ import {
 } from "react-bootstrap";
 import type { BarShapeProps } from "recharts";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -33,9 +34,9 @@ import styles from "../../styles/DcaVsLumpSum.module.scss";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const DCA_COLOR = "#2980b9";
-const LUMP_COLOR = "#8e44ad";
-const CASH_COLOR = "#95a5a6";
+const DCA_COLOR = CHART.blue;
+const LUMP_COLOR = CHART.green;
+const CASH_COLOR = CHART.gray;
 
 const formatMonth = (m: number) =>
   m >= 24 ? `${parseFloat((m / 12).toFixed(1))}yr` : `${m}mo`;
@@ -52,13 +53,13 @@ const SCENARIOS: {
 }[] = [
   {
     value: "bull",
-    label: "Bull Market",
+    label: "Bull market",
     icon: "📈",
     hint: "Market gains momentum — starts slow, accelerates over time",
   },
   {
     value: "bear",
-    label: "Bear then Bull",
+    label: "Bear then bull",
     icon: "📉",
     hint: "Market falls at first, then recovers — DCA buys cheaper shares on the way down",
   },
@@ -70,7 +71,7 @@ const SCENARIOS: {
   },
   {
     value: "flat",
-    label: "Flat / Average",
+    label: "Flat / average",
     icon: "➡",
     hint: "Consistent average return every month — no path effects, only HYSA offset matters",
   },
@@ -139,8 +140,7 @@ export default function DcaVsLumpSum() {
   const horizonMonths = inputs.investmentHorizonYears * 12;
   const dcaWins = result.dcaWins;
   const maxDcaMonths = Math.min(horizonMonths, 60);
-  const winner = dcaWins ? "DCA" : "Lump Sum";
-  const winnerColor = dcaWins ? DCA_COLOR : LUMP_COLOR;
+  const winner = dcaWins ? "Dollar-cost averaging" : "A lump sum";
 
   const currentScenarioDesc = useMemo(
     () =>
@@ -175,7 +175,7 @@ export default function DcaVsLumpSum() {
 
   const barData = [
     { name: "DCA", value: result.finalDcaTotal, fill: DCA_COLOR },
-    { name: "Lump Sum", value: result.finalLumpSum, fill: LUMP_COLOR },
+    { name: "Lump sum", value: result.finalLumpSum, fill: LUMP_COLOR },
   ];
 
   return (
@@ -183,13 +183,12 @@ export default function DcaVsLumpSum() {
       <Header titleName="DCA vs Lump Sum" />
 
       <main className={retirementStyles.main}>
-        <h1>Dollar-Cost Averaging vs Lump Sum</h1>
+        <h1>Dollar-cost averaging or a lump sum?</h1>
         <p>
-          You have a windfall or savings ready to invest. Should you put it all
-          in at once (<strong>lump sum</strong>), or spread it out over time (
-          <strong>dollar-cost averaging</strong>)? Money not yet invested earns
-          interest in a savings account. Tune the scenario and intensity to see
-          which strategy comes out ahead.
+          Say you have a windfall to invest. See whether it does better invested{" "}
+          <strong>all at once</strong> (a lump sum) or{" "}
+          <strong>spread out over time</strong> (dollar-cost averaging, or DCA),
+          with the rest earning interest until it&apos;s invested.
         </p>
       </main>
 
@@ -197,9 +196,9 @@ export default function DcaVsLumpSum() {
         {/* ── FORM ─────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
           {/* ── Money Available ── */}
-          <p className={shared.sectionLabel}>Your Money</p>
+          <h2 className={shared.sectionLabel}>Your money</h2>
 
-          <Form.Label>Total Amount to Invest</Form.Label>
+          <Form.Label>Total amount to invest</Form.Label>
           <TooltipOnHover
             text="The total lump sum you have available to invest, e.g. a bonus, inheritance, or accumulated savings."
             nest={
@@ -220,7 +219,7 @@ export default function DcaVsLumpSum() {
             }
           />
 
-          <Form.Label>Investment Horizon</Form.Label>
+          <Form.Label>Investment horizon</Form.Label>
           <TooltipOnHover
             text="How many years you plan to stay invested. The final portfolio value is measured at this point."
             nest={
@@ -244,17 +243,12 @@ export default function DcaVsLumpSum() {
           />
 
           {/* ── DCA Schedule ── */}
-          <p className={shared.sectionLabel}>DCA Schedule</p>
+          <h2 className={shared.sectionLabel}>DCA schedule</h2>
 
           <div className={styles.dcaSlider}>
             <div className={styles.dcaMonthDisplay}>
               <Form.Label className="mb-0">Spread investments over</Form.Label>
-              <span
-                className={styles.dcaMonthBadge}
-                style={{ color: DCA_COLOR }}
-              >
-                {inputs.dcaMonths}
-              </span>
+              <span className={styles.dcaMonthBadge}>{inputs.dcaMonths}</span>
               <Form.Label className="mb-0">months</Form.Label>
             </div>
             <Form.Range
@@ -271,18 +265,18 @@ export default function DcaVsLumpSum() {
 
           <p className={shared.rateHint}>
             Monthly installment:{" "}
-            <strong>{formatCurrency(result.monthlyInstallment)}</strong> — cash
+            <strong>{formatDollars(result.monthlyInstallment)}</strong> — cash
             not yet invested earns{" "}
             {parseFloat((inputs.savingsAccountRate * 100).toFixed(2))}% in a
             HYSA
           </p>
 
           {/* ── Return Assumptions ── */}
-          <p className={shared.sectionLabel}>Return Assumptions</p>
+          <h2 className={shared.sectionLabel}>Return assumptions</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Market Return</Form.Label>
+              <Form.Label>Market return</Form.Label>
               <TooltipOnHover
                 text="Expected average annual return for the invested portfolio (e.g. a broad index fund). The S&P 500 has averaged ~10% annually over the long run. Scenarios swing around this rate."
                 nest={
@@ -306,7 +300,7 @@ export default function DcaVsLumpSum() {
               />
             </div>
             <div className={shared.col}>
-              <Form.Label>Savings / HYSA Rate</Form.Label>
+              <Form.Label>Savings / HYSA rate</Form.Label>
               <TooltipOnHover
                 text="Annual interest rate for cash sitting in a high-yield savings account while waiting to be invested (DCA only)."
                 nest={
@@ -332,7 +326,7 @@ export default function DcaVsLumpSum() {
           </div>
 
           {/* ── Market Scenario ── */}
-          <p className={shared.sectionLabel}>Market Scenario</p>
+          <h2 className={shared.sectionLabel}>Market scenario</h2>
 
           <div className={styles.scenarioGrid}>
             {SCENARIOS.map((s) => (
@@ -368,11 +362,8 @@ export default function DcaVsLumpSum() {
             <>
               <div className={styles.dcaSlider} style={{ marginTop: "1rem" }}>
                 <div className={styles.dcaMonthDisplay}>
-                  <Form.Label className="mb-0">Scenario Intensity</Form.Label>
-                  <span
-                    className={styles.dcaMonthBadge}
-                    style={{ color: "#e67e22" }}
-                  >
+                  <Form.Label className="mb-0">Scenario intensity</Form.Label>
+                  <span className={styles.dcaMonthBadge}>
                     {intensityLabel(inputs.scenarioIntensity)}
                   </span>
                 </div>
@@ -399,71 +390,57 @@ export default function DcaVsLumpSum() {
         </Form>
 
         {/* ── RESULTS ──────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
+        <div role="region" aria-label="Results" className={shared.results}>
           {/* Key insight alert */}
-          <Alert
-            variant={dcaWins ? "info" : "primary"}
-            className="mb-2"
-            style={{ borderLeft: `4px solid ${winnerColor}` }}
+          <ResultHeadline
+            label={
+              result.isTie
+                ? "It's a tie. Both end up with"
+                : `${winner} wins by`
+            }
+            value={formatDollars(
+              result.isTie
+                ? result.finalLumpSum
+                : Math.abs(result.dcaVsLumpSumDiff),
+            )}
           >
-            <strong style={{ color: winnerColor }}>
-              {result.isTie ? "It's a tie" : `${winner} wins`}
-            </strong>{" "}
-            in this scenario —{" "}
-            {result.isTie ? (
-              <>both strategies end up with the same amount.</>
-            ) : dcaWins ? (
-              <>
-                DCA ends up{" "}
-                <strong>{formatCurrency(result.dcaVsLumpSumDiff)}</strong>{" "}
-                ahead.{" "}
-                {result.avgCostAdvantage > 0
+            {result.isTie
+              ? null
+              : !dcaWins
+                ? "Being fully invested from day one earned more than waiting in cash."
+                : result.avgCostAdvantage > 0
                   ? "Buying at a lower average price, plus interest on waiting cash, more than made up for the time out of the market."
                   : "Interest on waiting cash beat the market while DCA was still buying in."}
-              </>
-            ) : (
-              <>
-                Lump Sum ends up{" "}
-                <strong>
-                  {formatCurrency(Math.abs(result.dcaVsLumpSumDiff))}
-                </strong>{" "}
-                ahead. Being fully invested from day one earned more than
-                waiting in cash.
-              </>
-            )}
-          </Alert>
-
-          <p className={shared.chartNote} style={{ marginBottom: "1rem" }}>
-            <strong>What does history say?</strong> Vanguard found that lump sum
-            beat a three-month DCA about{" "}
-            <a
-              href="https://corporate.vanguard.com/content/dam/corp/research/pdf/lump_sum_vs_cost_averaging.pdf"
-              target="_blank"
-              rel="noreferrer"
-            >
-              two-thirds of the time
-            </a>
-            , usually by a small margin. Spreading purchases over longer costs
-            more on average, but DCA does better in the worst markets. Results
-            here are before taxes.
-          </p>
+          </ResultHeadline>
 
           {/* Summary cards */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>DCA Final Value</div>
-              <div className={shared.cardValue} style={{ color: DCA_COLOR }}>
-                {formatCurrency(result.finalDcaTotal)}
+              <div className={shared.cardLabel}>
+                <span
+                  className={shared.swatch}
+                  style={{ background: DCA_COLOR }}
+                />
+                <span>DCA final value</span>
+              </div>
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalDcaTotal)}
               </div>
               <div className={shared.cardSub}>
                 over {inputs.dcaMonths} months at{" "}
-                {formatCurrency(result.monthlyInstallment)}/mo
+                {formatDollars(result.monthlyInstallment)}/mo
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Lump Sum Final Value</div>
-              <div className={shared.cardValue} style={{ color: LUMP_COLOR }}>
-                {formatCurrency(result.finalLumpSum)}
+              <div className={shared.cardLabel}>
+                <span
+                  className={shared.swatch}
+                  style={{ background: LUMP_COLOR }}
+                />
+                <span>Lump sum final value</span>
+              </div>
+              <div className={shared.cardValue}>
+                {formatDollars(result.finalLumpSum)}
               </div>
               <div className={shared.cardSub}>invested all at once</div>
             </div>
@@ -472,11 +449,11 @@ export default function DcaVsLumpSum() {
                 {result.isTie
                   ? "Difference"
                   : dcaWins
-                    ? "DCA Advantage"
-                    : "Lump Sum Advantage"}
+                    ? "DCA advantage"
+                    : "Lump sum advantage"}
               </div>
-              <div className={shared.cardValue} style={{ color: winnerColor }}>
-                {formatCurrency(Math.abs(result.dcaVsLumpSumDiff))}
+              <div className={shared.cardValue}>
+                {formatDollars(Math.abs(result.dcaVsLumpSumDiff))}
               </div>
               <div className={shared.cardSub}>
                 {formatPercent(
@@ -486,13 +463,8 @@ export default function DcaVsLumpSum() {
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>DCA Avg Buy Price</div>
-              <div
-                className={shared.cardValue}
-                style={{
-                  color: result.avgCostAdvantage > 0 ? DCA_COLOR : LUMP_COLOR,
-                }}
-              >
+              <div className={shared.cardLabel}>DCA avg buy price</div>
+              <div className={shared.cardValue}>
                 {result.averageBuyPrice.toFixed(1)}
               </div>
               <div className={shared.cardSub}>
@@ -515,21 +487,21 @@ export default function DcaVsLumpSum() {
                 value="growth"
                 variant="outline-primary"
               >
-                Portfolio Growth
+                Portfolio growth
               </ToggleButton>
               <ToggleButton
                 id="view-breakdown"
                 value="breakdown"
                 variant="outline-primary"
               >
-                Final Comparison
+                Final comparison
               </ToggleButton>
               <ToggleButton
                 id="view-pricepath"
                 value="pricepath"
                 variant="outline-primary"
               >
-                Market Path
+                Market path
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
@@ -537,11 +509,8 @@ export default function DcaVsLumpSum() {
           {/* Chart 1 — Portfolio Growth Over Time */}
           {chartView === "growth" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-1">Portfolio Value Over Time</h5>
-              <p
-                className="text-center text-muted mb-3"
-                style={{ fontSize: "0.82rem" }}
-              >
+              <h2 className={shared.chartTitle}>Portfolio value over time</h2>
+              <p className="text-muted">
                 DCA total includes cash still in HYSA
               </p>
               <LazyChart height={380}>
@@ -559,7 +528,7 @@ export default function DcaVsLumpSum() {
                     data={chartData}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="month"
                       type="number"
@@ -576,14 +545,19 @@ export default function DcaVsLumpSum() {
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       labelFormatter={(m) =>
                         `Month ${m} (${formatMonth(m as number)})`
                       }
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
-                    <Legend verticalAlign="top" />
+                    <Legend
+                      verticalAlign="top"
+                      align="left"
+                      itemSorter={null}
+                      wrapperStyle={{ paddingBottom: 12 }}
+                    />
                     {inputs.dcaMonths > 1 && (
                       <ReferenceLine
                         x={inputs.dcaMonths - 1}
@@ -593,7 +567,6 @@ export default function DcaVsLumpSum() {
                           value: "DCA complete",
                           position: "insideTopLeft",
                           fontSize: 11,
-                          fill: DCA_COLOR,
                         }}
                       />
                     )}
@@ -608,7 +581,7 @@ export default function DcaVsLumpSum() {
                     <Line
                       type="monotone"
                       dataKey="lumpSumPortfolio"
-                      name="Lump Sum"
+                      name="Lump sum"
                       stroke={LUMP_COLOR}
                       strokeWidth={2}
                       dot={false}
@@ -637,9 +610,9 @@ export default function DcaVsLumpSum() {
           {/* Chart 2 — Final Value Comparison */}
           {chartView === "breakdown" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Final Portfolio Value at {inputs.investmentHorizonYears} Years
-              </h5>
+              <h2 className={shared.chartTitle}>
+                Final portfolio value at {inputs.investmentHorizonYears} years
+              </h2>
               <LazyChart height={280}>
                 {({
                   Bar,
@@ -655,26 +628,25 @@ export default function DcaVsLumpSum() {
                     margin={{ top: 10, right: 20, left: 10, bottom: 10 }}
                     barCategoryGap="35%"
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis dataKey="name" />
                     <YAxis tickFormatter={formatChartDollar} width={65} />
                     <Tooltip
                       formatter={(
                         value: number | undefined,
                         name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      ) => [formatDollars(value ?? 0), name ?? ""]}
                       contentStyle={tooltipStyle}
                       labelStyle={tooltipLabelStyle}
                     />
                     <Bar
                       dataKey="value"
-                      name="Final Value"
+                      name="Final value"
                       isAnimationActive={false}
                       shape={(props: BarShapeProps) => (
                         <Rectangle
                           {...props}
-                          fill={barData[props.index]?.fill ?? "#888"}
-                          fillOpacity={0.85}
+                          fill={barData[props.index]?.fill ?? CHART.gray}
                           radius={4}
                         />
                       )}
@@ -685,44 +657,44 @@ export default function DcaVsLumpSum() {
 
               {/* Breakdown table */}
               <div className="mt-3">
-                <table className="table table-sm table-bordered text-center mb-0">
+                <table className="table">
                   <thead>
                     <tr>
                       <th></th>
-                      <th style={{ color: DCA_COLOR }}>DCA</th>
-                      <th style={{ color: LUMP_COLOR }}>Lump Sum</th>
+                      <th>DCA</th>
+                      <th>Lump sum</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Total Invested</td>
-                      <td>{formatCurrency(result.totalContributed)}</td>
-                      <td>{formatCurrency(result.totalContributed)}</td>
+                      <td>Total invested</td>
+                      <td>{formatDollars(result.totalContributed)}</td>
+                      <td>{formatDollars(result.totalContributed)}</td>
                     </tr>
                     <tr>
-                      <td>Final Portfolio</td>
-                      <td style={{ color: DCA_COLOR, fontWeight: 600 }}>
-                        {formatCurrency(result.finalDcaTotal)}
+                      <td>Final portfolio</td>
+                      <td className="fw-bold">
+                        {formatDollars(result.finalDcaTotal)}
                       </td>
-                      <td style={{ color: LUMP_COLOR, fontWeight: 600 }}>
-                        {formatCurrency(result.finalLumpSum)}
+                      <td className="fw-bold">
+                        {formatDollars(result.finalLumpSum)}
                       </td>
                     </tr>
                     <tr>
                       <td>Gain</td>
                       <td>
-                        {formatCurrency(
+                        {formatDollars(
                           result.finalDcaTotal - result.totalContributed,
                         )}
                       </td>
                       <td>
-                        {formatCurrency(
+                        {formatDollars(
                           result.finalLumpSum - result.totalContributed,
                         )}
                       </td>
                     </tr>
                     <tr>
-                      <td>Avg Buy Price (index)</td>
+                      <td>Avg buy price (index)</td>
                       <td>{result.averageBuyPrice.toFixed(2)}</td>
                       <td>{result.lumpSumBuyPrice.toFixed(2)}</td>
                     </tr>
@@ -741,15 +713,15 @@ export default function DcaVsLumpSum() {
           {/* Chart 3 — Market Price Path */}
           {chartView === "pricepath" && (
             <div className={shared.chartWrap}>
-              <h5 className="text-center mb-3">
-                Market Price Path — {result.scenarioLabel}
+              <h2 className={shared.chartTitle}>
+                Market price path: {result.scenarioLabel}
                 {inputs.scenario !== "flat" && (
-                  <span className="text-muted fs-6">
+                  <span className="text-muted fs-6 fw-normal">
                     {" "}
                     ({intensityLabel(inputs.scenarioIntensity)} intensity)
                   </span>
                 )}
-              </h5>
+              </h2>
               <LazyChart height={320}>
                 {({
                   CartesianGrid,
@@ -764,7 +736,7 @@ export default function DcaVsLumpSum() {
                     data={pricePath}
                     margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="month"
                       type="number"
@@ -794,7 +766,7 @@ export default function DcaVsLumpSum() {
                     />
                     <ReferenceLine
                       y={100}
-                      stroke="#888"
+                      stroke={CHART.ink}
                       strokeDasharray="4 3"
                       label={{
                         value: "Start (100)",
@@ -811,15 +783,14 @@ export default function DcaVsLumpSum() {
                           value: "DCA done",
                           position: "insideTopLeft",
                           fontSize: 11,
-                          fill: DCA_COLOR,
                         }}
                       />
                     )}
                     <Line
                       type="monotone"
                       dataKey="price"
-                      name="Market Index"
-                      stroke="#e67e22"
+                      name="Market index"
+                      stroke={CHART.orange}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -835,6 +806,20 @@ export default function DcaVsLumpSum() {
               </p>
             </div>
           )}
+          <p className={styles.history}>
+            <strong>What does history say?</strong> Vanguard found that lump sum
+            beat a three-month DCA about{" "}
+            <a
+              href="https://corporate.vanguard.com/content/dam/corp/research/pdf/lump_sum_vs_cost_averaging.pdf"
+              target="_blank"
+              rel="noreferrer"
+            >
+              two-thirds of the time
+            </a>
+            , usually by a small margin. Spreading purchases over longer costs
+            more on average, but DCA does better in the worst markets. Results
+            here are before taxes.
+          </p>
         </div>
       </div>
 

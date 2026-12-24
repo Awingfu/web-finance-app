@@ -1,5 +1,10 @@
 export { default as Footer } from "./Footer";
+export { FormRow, FormRows } from "./FormRow";
 export { default as Header } from "./Header";
 export { default as LazyChart } from "./LazyChart";
-export { default as TooltipOnHover } from "./TooltipOnHover";
 export { default as NavigationBar } from "./NavigationBar";
+export { default as NumberField } from "./NumberField";
+export { default as PhoneCollapse } from "./PhoneCollapse";
+export { default as ResultHeadline } from "./ResultHeadline";
+export { default as SplitBar } from "./SplitBar";
+export { default as TooltipOnHover } from "./TooltipOnHover";

@@ -9,14 +9,16 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  Header,
   Footer,
+  Header,
   LazyChart,
+  ResultHeadline,
   TooltipOnHover,
 } from "../../src/components";
+import { CHART } from "../../src/utils/chartColors";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
-  formatCurrency,
+  formatDollars,
   formatPercent,
   formatStateValue,
   clamp,
@@ -50,11 +52,11 @@ import { TAX_YEAR } from "../../src/utils/constants";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ROTH_COLOR = "#3498db";
-const SEASONED_COLOR = "#2ecc71";
-const TRAD_COLOR = "#e67e22";
-const REF_COLOR = "#e74c3c";
-const CONVERSION_END_COLOR = "#95a5a6";
+const ROTH_COLOR = CHART.purple;
+const SEASONED_COLOR = CHART.green;
+const TRAD_COLOR = CHART.orange;
+const REF_COLOR = CHART.ink;
+const CONVERSION_END_COLOR = CHART.ink;
 
 type TablePreset = PresetId | "custom";
 
@@ -93,7 +95,7 @@ function editorRowsToTable(
   }
   return {
     id: "custom",
-    name: "Custom Tax Table",
+    name: "Custom tax table",
     description: "User-defined tax brackets",
     standardDeduction: sd,
     brackets,
@@ -254,7 +256,7 @@ export default function RothConversionLadder() {
     const labels: string[] = [];
     let prev = 0;
     for (const row of displayRows) {
-      labels.push(formatCurrency(prev));
+      labels.push(formatDollars(prev));
       const parsed = parseFloat(row.upTo);
       prev = isNaN(parsed) || row.upTo === "" ? Infinity : parsed;
     }
@@ -306,8 +308,8 @@ export default function RothConversionLadder() {
   const handleDownloadCSV = () => {
     const header = [
       "Age",
-      "Traditional Balance",
-      "Roth Balance",
+      "Traditional balance",
+      "Roth balance",
       "Conversion Amount",
       "Tax Paid",
       "Effective Rate",
@@ -347,11 +349,11 @@ export default function RothConversionLadder() {
       <Header titleName="Roth Conversion Ladder" />
 
       <main className={retirementStyles.main}>
-        <h1>Roth Conversion Ladder</h1>
+        <h1>Roth conversion ladder</h1>
         <p>
-          Model year-by-year Traditional IRA conversions to Roth — optimize
-          tax-bracket filling and plan penalty-free access before age 59½ via
-          the 5-year seasoning rule.
+          Move money from a Traditional IRA to a Roth a little each year. You
+          can fill up low tax brackets, and take converted money out without a
+          penalty after five years.
         </p>
       </main>
 
@@ -359,7 +361,7 @@ export default function RothConversionLadder() {
         {/* ── FORM ─────────────────────────────────────────────────────────── */}
         <Form className={retirementStyles.form}>
           {/* ── Filing Status ── */}
-          <Form.Label>Filing Status</Form.Label>
+          <Form.Label>Filing status</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Select
               value={inputs.filingStatus}
@@ -368,16 +370,16 @@ export default function RothConversionLadder() {
               }
             >
               <option value="single">Single</option>
-              <option value="mfj">Married Filing Jointly</option>
+              <option value="mfj">Married filing jointly</option>
             </Form.Select>
           </InputGroup>
 
           {/* ── Ages ── */}
-          <p className={shared.sectionLabel}>Ages</p>
+          <h2 className={shared.sectionLabel}>Ages</h2>
 
           <div className={shared.twoCol}>
             <div className={shared.col}>
-              <Form.Label>Current Age</Form.Label>
+              <Form.Label>Current age</Form.Label>
               <Form.Select
                 className="mb-3"
                 value={inputs.currentAge}
@@ -397,7 +399,7 @@ export default function RothConversionLadder() {
               </Form.Select>
             </div>
             <div className={shared.col}>
-              <Form.Label>Last Conversion Age</Form.Label>
+              <Form.Label>Last conversion age</Form.Label>
               <TooltipOnHover
                 text="The last age at which you want to make Roth conversions. Conversions stop after this age. Often set to 59 to avoid overlap with penalty-free withdrawals."
                 nest={
@@ -423,9 +425,9 @@ export default function RothConversionLadder() {
           </div>
 
           {/* ── Account Balances ── */}
-          <p className={shared.sectionLabel}>Account Balances</p>
+          <h2 className={shared.sectionLabel}>Account balances</h2>
 
-          <Form.Label>Traditional IRA / 401k Balance</Form.Label>
+          <Form.Label>Traditional IRA / 401k balance</Form.Label>
           <TooltipOnHover
             text="Your current pre-tax Traditional IRA or 401k balance. This is the account you will be converting from."
             nest={
@@ -446,7 +448,7 @@ export default function RothConversionLadder() {
             }
           />
 
-          <Form.Label>Existing Roth IRA Balance</Form.Label>
+          <Form.Label>Existing Roth IRA balance</Form.Label>
           <TooltipOnHover
             text="Any existing Roth IRA balance you already have. This grows separately alongside your conversions."
             nest={
@@ -468,9 +470,11 @@ export default function RothConversionLadder() {
           />
 
           {/* ── Other Income ── */}
-          <p className={shared.sectionLabel}>Other Income During Conversions</p>
+          <h2 className={shared.sectionLabel}>
+            Other income during conversions
+          </h2>
 
-          <Form.Label>Annual Ordinary Income (non-conversion)</Form.Label>
+          <Form.Label>Annual ordinary income (non-conversion)</Form.Label>
           <TooltipOnHover
             text="Social Security, wages, pension, or other ordinary income during your conversion years. Conversions stack on top of this income for tax purposes."
             nest={
@@ -497,7 +501,7 @@ export default function RothConversionLadder() {
           </p>
 
           {/* ── Conversion Strategy ── */}
-          <p className={shared.sectionLabel}>Conversion Strategy</p>
+          <h2 className={shared.sectionLabel}>Conversion strategy</h2>
 
           <div className={styles.conversionModeToggle}>
             <ToggleButtonGroup
@@ -512,7 +516,7 @@ export default function RothConversionLadder() {
                 variant="outline-secondary"
                 size="sm"
               >
-                Fixed Amount
+                Fixed amount
               </ToggleButton>
               <ToggleButton
                 id="mode-fill"
@@ -520,14 +524,14 @@ export default function RothConversionLadder() {
                 variant="outline-secondary"
                 size="sm"
               >
-                Fill to Bracket
+                Fill to bracket
               </ToggleButton>
             </ToggleButtonGroup>
           </div>
 
           {inputs.conversionMode === "fixed" ? (
             <>
-              <Form.Label>Annual Conversion Amount</Form.Label>
+              <Form.Label>Annual conversion amount</Form.Label>
               <TooltipOnHover
                 text="The fixed dollar amount to convert from Traditional to Roth each year. Conversions stop when the Traditional balance is depleted or conversionEndAge is reached."
                 nest={
@@ -585,7 +589,7 @@ export default function RothConversionLadder() {
               )}
               {!warnZeroFill && (
                 <p className={shared.rateHint}>
-                  Fill amount: <strong>{formatCurrency(liveFillAmount)}</strong>
+                  Fill amount: <strong>{formatDollars(liveFillAmount)}</strong>
                   /yr
                 </p>
               )}
@@ -597,18 +601,18 @@ export default function RothConversionLadder() {
             {liveConversionAmount > 0 && (
               <>
                 {" "}
-                ({formatCurrency(inputs.otherIncome)} base +{" "}
-                {formatCurrency(liveConversionAmount)} conversion ={" "}
-                {formatCurrency(inputs.otherIncome + liveConversionAmount)}{" "}
-                total ordinary income)
+                ({formatDollars(inputs.otherIncome)} base +{" "}
+                {formatDollars(liveConversionAmount)} conversion ={" "}
+                {formatDollars(inputs.otherIncome + liveConversionAmount)} total
+                ordinary income)
               </>
             )}
           </p>
 
           {/* ── Growth ── */}
-          <p className={shared.sectionLabel}>Growth</p>
+          <h2 className={shared.sectionLabel}>Growth</h2>
 
-          <Form.Label>Annual Growth Rate</Form.Label>
+          <Form.Label>Annual growth rate</Form.Label>
           <TooltipOnHover
             text="Expected average annual return on investments. Applied to both Traditional and Roth balances after end-of-year conversions."
             nest={
@@ -632,9 +636,9 @@ export default function RothConversionLadder() {
           />
 
           {/* ── Tax Table ── */}
-          <p className={shared.sectionLabel}>Tax Table (Conversion Years)</p>
+          <h2 className={shared.sectionLabel}>Tax table (conversion years)</h2>
 
-          <Form.Label>Tax Table Preset</Form.Label>
+          <Form.Label>Tax table preset</Form.Label>
           <InputGroup className="mb-3 w-100">
             <Form.Select
               value={tablePreset}
@@ -642,9 +646,9 @@ export default function RothConversionLadder() {
                 handlePresetChange(e.target.value as TablePreset)
               }
             >
-              <option value="federal">{TAX_YEAR} Federal Brackets</option>
+              <option value="federal">{TAX_YEAR} federal brackets</option>
               <option value="federal_plus10">
-                Higher Taxes — {TAX_YEAR} brackets + 10% on each rate
+                Higher taxes — {TAX_YEAR} brackets + 10% on each rate
               </option>
               <option value="custom">Custom — define your own brackets</option>
             </Form.Select>
@@ -655,7 +659,7 @@ export default function RothConversionLadder() {
             <div className={shared.twoCol} style={{ alignItems: "flex-end" }}>
               <div className={shared.col}>
                 <Form.Label>
-                  <small>Standard Deduction</small>
+                  <small>Standard deduction</small>
                 </Form.Label>
                 <InputGroup className="mb-3 w-100">
                   <InputGroup.Text>$</InputGroup.Text>
@@ -674,7 +678,7 @@ export default function RothConversionLadder() {
               <thead>
                 <tr>
                   <th>From</th>
-                  <th>Up To ($)</th>
+                  <th>Up to ($)</th>
                   <th>Rate (%)</th>
                   {isCustom && <th></th>}
                 </tr>
@@ -748,28 +752,28 @@ export default function RothConversionLadder() {
         </Form>
 
         {/* ── RESULTS ──────────────────────────────────────────────────────── */}
-        <div className={shared.results}>
+        <div role="region" aria-label="Results" className={shared.results}>
+          <ResultHeadline
+            label="Your first conversion is penalty-free at age"
+            value={result.firstWithdrawalAge}
+          >
+            {ladderFullyConverted
+              ? `Your whole Traditional balance is converted by age ${result.conversionCompleteAge}. After that it all grows tax-free, with no required withdrawals.`
+              : `${formatDollars(tradBalAtConversionEnd)} is still in your Traditional account after your last conversion at age ${inputs.conversionEndAge}. It keeps growing, and required withdrawals start at age ${getRmdStartAge(inputs.currentAge)}. To convert more, raise the yearly amount or convert for longer.`}
+          </ResultHeadline>
+
           {/* Summary cards — row 1: conversion activity */}
           <div className={shared.summaryCards}>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>First Withdrawal Age</div>
+              <div className={shared.cardLabel}>Total converted</div>
               <div className={shared.cardValue}>
-                {result.firstWithdrawalAge}
-              </div>
-              <div className={shared.cardSub}>
-                5 years after first conversion
+                {formatDollars(result.totalConverted)}
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Total Converted</div>
+              <div className={shared.cardLabel}>Total tax paid</div>
               <div className={shared.cardValue}>
-                {formatCurrency(result.totalConverted)}
-              </div>
-            </div>
-            <div className={shared.card}>
-              <div className={shared.cardLabel}>Total Tax Paid</div>
-              <div className={shared.cardValue}>
-                {formatCurrency(result.totalTaxPaid)}
+                {formatDollars(result.totalTaxPaid)}
               </div>
               <div className={shared.cardSub}>
                 Avg {formatPercent(result.averageEffectiveTaxRate)} effective
@@ -782,10 +786,10 @@ export default function RothConversionLadder() {
           <div className={shared.summaryCards}>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Trad Balance at {inputs.conversionEndAge}
+                Trad balance at {inputs.conversionEndAge}
               </div>
               <div className={shared.cardValue}>
-                {formatCurrency(tradBalAtConversionEnd)}
+                {formatDollars(tradBalAtConversionEnd)}
               </div>
               <div className={shared.cardSub}>
                 Remaining after last conversion
@@ -793,19 +797,19 @@ export default function RothConversionLadder() {
             </div>
             <div className={shared.card}>
               <div className={shared.cardLabel}>
-                Roth Balance at {inputs.conversionEndAge}
+                Roth balance at {inputs.conversionEndAge}
               </div>
               <div className={shared.cardValue}>
-                {formatCurrency(rothBalAtConversionEnd)}
+                {formatDollars(rothBalAtConversionEnd)}
               </div>
               <div className={shared.cardSub}>
                 Includes conversions + growth
               </div>
             </div>
             <div className={shared.card}>
-              <div className={shared.cardLabel}>Seasoned Basis</div>
+              <div className={shared.cardLabel}>Seasoned basis</div>
               <div className={shared.cardValue}>
-                {formatCurrency(result.finalTotalSeasonedBasis)}
+                {formatDollars(result.finalTotalSeasonedBasis)}
               </div>
               <div className={shared.cardSub}>
                 Penalty-free withdrawal basis
@@ -813,39 +817,10 @@ export default function RothConversionLadder() {
             </div>
           </div>
 
-          {/* Info callouts */}
-          <div className={styles.ladderNote}>
-            <strong>Note:</strong> Taxes shown are paid from outside cash — not
-            deducted from the converted amount. This is the correct Roth ladder
-            strategy: it maximizes your Roth balance. If taxes must come from
-            the converted amount, your effective Roth balance will be lower.
-          </div>
-          <div className={styles.ladderNote}>
-            {ladderFullyConverted ? (
-              <>
-                <strong>Ladder complete:</strong> The full Traditional balance
-                was converted by age {result.conversionCompleteAge}. All
-                remaining growth is in Roth and compounds tax-free with no
-                future RMDs.
-              </>
-            ) : (
-              <>
-                <strong>Ladder incomplete:</strong>{" "}
-                {formatCurrency(tradBalAtConversionEnd)} remains in the
-                Traditional account after the last conversion at age{" "}
-                {inputs.conversionEndAge}. This balance will continue to grow
-                and will be subject to RMDs at{" "}
-                {getRmdStartAge(inputs.currentAge)}. Consider increasing your
-                annual conversion amount or extending the conversion window to
-                convert more.
-              </>
-            )}
-          </div>
-
           {/* Chart 1: Ladder Rungs */}
           {ladderChartData.length > 0 && (
             <>
-              <p className={shared.chartSubtitle}>Conversion Rungs</p>
+              <h2 className={shared.chartTitle}>Conversion rungs</h2>
               <div className={shared.chartWrap}>
                 <LazyChart height={260}>
                   {({
@@ -861,7 +836,7 @@ export default function RothConversionLadder() {
                       data={ladderChartData}
                       margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <CartesianGrid vertical={false} />
                       <XAxis dataKey="age" />
                       <YAxis tickFormatter={formatChartDollar} width={55} />
                       <Tooltip
@@ -870,7 +845,7 @@ export default function RothConversionLadder() {
                           name: string | undefined,
                         ) => {
                           const v = value ?? 0;
-                          return [formatCurrency(v), name ?? ""];
+                          return [formatDollars(v), name ?? ""];
                         }}
                         content={({ active, payload, label }) => {
                           if (!active || !payload || payload.length === 0)
@@ -887,10 +862,8 @@ export default function RothConversionLadder() {
                               }}
                             >
                               <strong>Age {label}</strong>
-                              <div>
-                                Amount: {formatCurrency(d?.amount ?? 0)}
-                              </div>
-                              <div>Tax paid: {formatCurrency(d?.tax ?? 0)}</div>
+                              <div>Amount: {formatDollars(d?.amount ?? 0)}</div>
+                              <div>Tax paid: {formatDollars(d?.tax ?? 0)}</div>
                               <div>
                                 Effective rate:{" "}
                                 {formatPercent(d?.effectiveTaxRate ?? 0)}
@@ -909,21 +882,20 @@ export default function RothConversionLadder() {
                         label={{
                           value: "First access",
                           position: "insideTopRight",
-                          fontSize: 11,
-                          fill: REF_COLOR,
+                          fontSize: 13,
                         }}
                       />
                       <Bar
                         dataKey="amount"
-                        fill={SEASONED_COLOR}
+                        fill={ROTH_COLOR}
                         name="Conversion amount"
                       />
                     </BarChart>
                   )}
                 </LazyChart>
                 <p className={shared.chartNote}>
-                  Each bar = one conversion rung · Hover for tax and
-                  available-from age · Dashed line = first penalty-free access
+                  Each bar is one year&apos;s conversion. The dashed line is
+                  when you can first take converted money out without a penalty.
                 </p>
               </div>
             </>
@@ -938,7 +910,7 @@ export default function RothConversionLadder() {
           )}
 
           {/* Chart 2: Balance Trajectory */}
-          <p className={shared.chartSubtitle}>Balance Trajectory</p>
+          <h2 className={shared.chartTitle}>Balance trajectory</h2>
           <div className={shared.chartWrap}>
             <LazyChart height={280}>
               {({
@@ -955,27 +927,31 @@ export default function RothConversionLadder() {
                   data={balanceChartData}
                   margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                  <CartesianGrid vertical={false} />
                   <XAxis dataKey="age" />
                   <YAxis tickFormatter={formatChartDollar} width={55} />
                   <Tooltip
                     formatter={(
                       value: number | undefined,
                       name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
+                    ) => [formatDollars(value ?? 0), name ?? ""]}
                     contentStyle={tooltipStyle}
                     labelStyle={tooltipLabelStyle}
                   />
-                  <Legend />
+                  <Legend
+                    verticalAlign="top"
+                    align="left"
+                    itemSorter={null}
+                    wrapperStyle={{ paddingBottom: 12 }}
+                  />
                   <ReferenceLine
                     x={result.firstWithdrawalAge}
                     stroke={REF_COLOR}
                     strokeDasharray="4 4"
                     label={{
-                      value: "First access",
-                      position: "insideTopRight",
-                      fontSize: 11,
-                      fill: REF_COLOR,
+                      value: "Access",
+                      position: "insideTopLeft",
+                      fontSize: 13,
                     }}
                   />
                   <ReferenceLine
@@ -984,9 +960,9 @@ export default function RothConversionLadder() {
                     strokeDasharray="4 4"
                     label={{
                       value: "Conversions end",
-                      position: "insideTopRight",
-                      fontSize: 11,
-                      fill: CONVERSION_END_COLOR,
+                      position: "insideTopLeft",
+                      dy: 18,
+                      fontSize: 13,
                     }}
                   />
                   <Area
@@ -995,7 +971,7 @@ export default function RothConversionLadder() {
                     stroke={ROTH_COLOR}
                     fill={ROTH_COLOR}
                     fillOpacity={0.15}
-                    name="Roth Balance"
+                    name="Roth balance"
                   />
                   <Area
                     type="monotone"
@@ -1003,7 +979,7 @@ export default function RothConversionLadder() {
                     stroke={SEASONED_COLOR}
                     fill={SEASONED_COLOR}
                     fillOpacity={0.2}
-                    name="Seasoned Basis"
+                    name="Seasoned basis"
                   />
                   <Area
                     type="monotone"
@@ -1011,64 +987,64 @@ export default function RothConversionLadder() {
                     stroke={TRAD_COLOR}
                     fill={TRAD_COLOR}
                     fillOpacity={0.15}
-                    name="Traditional Balance"
+                    name="Traditional balance"
                   />
                 </AreaChart>
               )}
             </LazyChart>
             <p className={shared.chartNote}>
-              Blue = Roth total · Green = penalty-free conversion basis · Orange
-              = Traditional total · Note: RMDs are not modeled here
+              The seasoned basis is converted money you can take out without a
+              penalty. Required withdrawals (RMDs) aren&apos;t included.
             </p>
           </div>
 
+          <p className={shared.chartNote}>
+            This assumes you pay the tax on each conversion with other cash,
+            which leaves more in your Roth. If the tax comes out of the
+            converted money, your Roth balance will be lower.
+          </p>
+
           {/* Detail table toggle */}
-          <div className="d-flex gap-2 mb-3">
+          <div className={shared.actions}>
+            <Button onClick={handleDownloadCSV}>Download CSV</Button>
             <Button
-              variant="outline-secondary"
-              size="sm"
+              variant="outline-primary"
+              aria-expanded={showTable}
               onClick={() => setShowTable((v) => !v)}
             >
-              {showTable ? "Hide" : "Show"} Year-by-Year Detail
-            </Button>
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              onClick={handleDownloadCSV}
-            >
-              Download CSV
+              {showTable ? "Hide" : "Show"} yearly table
             </Button>
           </div>
 
           {showTable && (
             <div style={{ overflowX: "auto" }}>
-              <Table size="sm" striped hover>
+              <Table size="sm" hover>
                 <thead>
                   <tr>
                     <th>Age</th>
-                    <th>Trad Bal</th>
-                    <th>Roth Bal</th>
+                    <th>Trad bal</th>
+                    <th>Roth bal</th>
                     <th>Conversion</th>
-                    <th>Tax Paid</th>
+                    <th>Tax paid</th>
                     <th>Rate</th>
-                    <th>Newly Seasoned</th>
-                    <th>Total Seasoned</th>
-                    <th>Cum. Tax</th>
+                    <th>Newly seasoned</th>
+                    <th>Total seasoned</th>
+                    <th>Cum. tax</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.rows.map((row) => (
                     <tr key={row.age}>
                       <td>{row.age}</td>
-                      <td>{formatCurrency(row.traditionalBalance)}</td>
-                      <td>{formatCurrency(row.rothBalance)}</td>
+                      <td>{formatDollars(row.traditionalBalance)}</td>
+                      <td>{formatDollars(row.rothBalance)}</td>
                       <td>
                         {row.conversionAmount > 0
-                          ? formatCurrency(row.conversionAmount)
+                          ? formatDollars(row.conversionAmount)
                           : "—"}
                       </td>
                       <td>
-                        {row.taxPaid > 0 ? formatCurrency(row.taxPaid) : "—"}
+                        {row.taxPaid > 0 ? formatDollars(row.taxPaid) : "—"}
                       </td>
                       <td>
                         {row.effectiveTaxRate > 0
@@ -1077,11 +1053,11 @@ export default function RothConversionLadder() {
                       </td>
                       <td>
                         {row.newlySeasonedAmount > 0
-                          ? formatCurrency(row.newlySeasonedAmount)
+                          ? formatDollars(row.newlySeasonedAmount)
                           : "—"}
                       </td>
-                      <td>{formatCurrency(row.totalSeasonedToDate)}</td>
-                      <td>{formatCurrency(row.cumulativeTaxPaid)}</td>
+                      <td>{formatDollars(row.totalSeasonedToDate)}</td>
+                      <td>{formatDollars(row.cumulativeTaxPaid)}</td>
                     </tr>
                   ))}
                 </tbody>
