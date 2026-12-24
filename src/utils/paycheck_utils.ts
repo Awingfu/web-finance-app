@@ -340,14 +340,17 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
     federalWithholding_paycheck * PAY_SCHEDULE_TO_ANNUM[paySchedule];
 
   // FICA / Social Security
-  const grossTaxableIncome_annual = salary + bonus;
-  const grossTaxableIncome_paycheck = convertAnnualAmountToPaySchedule(
-    grossTaxableIncome_annual,
+  // Medical, commuter, and HSA/FSA deductions made through payroll are exempt from
+  // FICA. 401k contributions are not, and "Other Pre-Tax" is assumed not to be.
+  const ficaWages_annual = Math.max(
+    0,
+    salary + bonus - medical_annual - commuter_annual - hsa_annual,
+  );
+  const ficaWages_paycheck = convertAnnualAmountToPaySchedule(
+    ficaWages_annual,
     paySchedule,
   );
-  const socialSecurityWithholding_annual = getFICAWithholding(
-    grossTaxableIncome_annual,
-  );
+  const socialSecurityWithholding_annual = getFICAWithholding(ficaWages_annual);
   let socialSecurityWithholding_paycheck = convertAnnualAmountToPaySchedule(
     socialSecurityWithholding_annual,
     paySchedule,
@@ -359,9 +362,7 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
     " You will pay the maximum Social Security tax of " +
     formatCurrency(maxFICAContribution) +
     " this year. Once you have withheld the maximum, which is after withholding for " +
-    Math.ceil(
-      maxFICAContribution / (grossTaxableIncome_paycheck * getFICATaxRate),
-    ) +
+    Math.ceil(maxFICAContribution / (ficaWages_paycheck * getFICATaxRate)) +
     " paychecks, you will then withhold $0 into this category for the rest of the calendar year.";
 
   let socialSecurity_key = "Social Security";
@@ -370,14 +371,14 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
   if (isSocialSecurityMaxed) {
     socialSecurity_key = "Social Security" + socialSecurityMaxedIcon;
     socialSecurityWithholding_paycheck = Math.min(
-      grossTaxableIncome_paycheck * getFICATaxRate,
+      ficaWages_paycheck * getFICATaxRate,
       maxFICAContribution,
     );
   }
 
   // Medicare
   const medicareWithholding_annual = getMedicareWithholding(
-    grossTaxableIncome_annual,
+    ficaWages_annual,
     taxClass,
   );
   const medicareWithholding_paycheck = convertAnnualAmountToPaySchedule(
@@ -396,20 +397,18 @@ export function computePaycheck(inputs: PaycheckInputs): PaycheckResults {
       ? federalWithholding_annual / taxableIncome_annual
       : 0;
 
-  const ficaMarginalRate = getFICAMarginalRate(grossTaxableIncome_annual);
+  const ficaMarginalRate = getFICAMarginalRate(ficaWages_annual);
   const ficaEffectiveRate =
-    grossTaxableIncome_annual > 0
-      ? socialSecurityWithholding_annual / grossTaxableIncome_annual
+    ficaWages_annual > 0
+      ? socialSecurityWithholding_annual / ficaWages_annual
       : 0;
 
   const medicareMarginalRate = getMedicareMarginalRate(
-    grossTaxableIncome_annual,
+    ficaWages_annual,
     taxClass,
   );
   const medicareEffectiveRate =
-    grossTaxableIncome_annual > 0
-      ? medicareWithholding_annual / grossTaxableIncome_annual
-      : 0;
+    ficaWages_annual > 0 ? medicareWithholding_annual / ficaWages_annual : 0;
 
   // State withholding
   const stateIsUnknown = instanceOfTaxUnknown(US_STATES_MAP[usState]);

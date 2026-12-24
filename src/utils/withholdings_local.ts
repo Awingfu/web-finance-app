@@ -104,14 +104,6 @@ export const LOCAL_TAXES: Record<string, LocalTax> = {
     tooltip: "St. Louis city income tax (1%, 2027).",
   },
 
-  NEWARK: {
-    name: "Newark",
-    stateAbbreviation: "NJ",
-    type: "flat",
-    rate: 0.01,
-    tooltip: "Newark city income tax (1%, 2027).",
-  },
-
   CINCINNATI: {
     name: "Cincinnati",
     stateAbbreviation: "OH",

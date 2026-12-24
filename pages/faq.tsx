@@ -93,20 +93,20 @@ const FAQ_SECTIONS: FaqSection[] = [
       {
         id: "fica-gross-income",
         question:
-          "Why are Social Security and Medicare based on gross income, not taxable income?",
+          "Which pre-tax deductions reduce Social Security and Medicare?",
         answer: (
           <>
             <p>
-              FICA taxes (Social Security and Medicare) are calculated on your{" "}
-              <strong>gross wages</strong> — your total pay before any pre-tax
-              deductions. This means that contributions to a 401k, traditional
-              IRA, HSA, or medical insurance <strong>do not reduce</strong> the
-              wages subject to FICA.
+              Medical insurance, HSA/FSA, and commuter benefits paid through
+              payroll <strong>reduce</strong> the wages subject to FICA (Social
+              Security and Medicare). Contributions to a 401k or traditional IRA{" "}
+              <strong>do not</strong>. This calculator also assumes that
+              &quot;Other Pre-Tax&quot; deductions do not.
             </p>
             <p>
               This is different from federal and state income tax withholding,
               which are calculated on your <strong>taxable income</strong> after
-              pre-tax deductions are subtracted.
+              all pre-tax deductions are subtracted.
             </p>
             <p>
               For example, if you earn $80,000 and contribute 10% to a
