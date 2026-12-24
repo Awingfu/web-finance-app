@@ -22,6 +22,8 @@ export {
   getLocalMarginalRate,
 } from "./withholdings_local";
 export {
+  clamp,
+  formatChartDollar,
   formatCurrency,
   formatPercent,
   formatStateValue,

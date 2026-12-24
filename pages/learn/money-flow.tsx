@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { Alert, Form, InputGroup } from "react-bootstrap";
 import { Header, Footer, TooltipOnHover } from "../../src/components";
-import { formatCurrency, formatStateValue } from "../../src/utils";
+import { formatCurrency, formatStateValue, clamp } from "../../src/utils";
 import {
   _401k_maximum_contribution_individual as K401_BASE,
   _401k_maximum_contribution_individual_over50 as K401_CATCHUP,
@@ -598,9 +598,6 @@ export default function MoneyFlow() {
     k: K,
     v: MoneyFlowInputs[K],
   ) => setInputs((prev) => ({ ...prev, [k]: v }));
-
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
 
   const result = useMemo(() => compute(inputs), [inputs]);
   const {

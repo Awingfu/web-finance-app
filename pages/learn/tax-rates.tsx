@@ -6,36 +6,25 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
-import {
-  BarChart,
-  Bar,
-  ComposedChart,
-  Line,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  ResponsiveContainer,
-  Rectangle,
-} from "recharts";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+import {
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import {
   calcTaxFromTable,
+  getPresetTable,
   getMarginalRateFromTable,
-  BRACKETS_SINGLE,
-  BRACKETS_MFJ,
-  STD_DEDUCTION_SINGLE,
-  STD_DEDUCTION_MFJ,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   FilingStatus,
@@ -65,13 +54,6 @@ const BRACKET_COLORS = [
 
 // ─── Formatters ────────────────────────────────────────────────────────────────
 
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
-
 const formatRateTick = (v: number) => `${v.toFixed(0)}%`;
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -88,17 +70,6 @@ interface BracketSegment {
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeTable(filing: FilingStatus): RetirementTaxTable {
-  return {
-    id: `federal_${filing}`,
-    name: `${TAX_YEAR} Federal`,
-    description: `${TAX_YEAR} U.S. federal income tax brackets`,
-    standardDeduction:
-      filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE,
-    brackets: filing === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE,
-  };
-}
 
 function buildBracketSegments(
   grossIncome: number,
@@ -203,10 +174,7 @@ export default function TaxRates() {
   const [grossIncome, setGrossIncome] = useState(DEFAULT_INCOME);
   const [chartView, setChartView] = useState<ChartView>("breakdown");
 
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
-
-  const table = useMemo(() => makeTable(filing), [filing]);
+  const table = useMemo(() => getPresetTable("federal", filing), [filing]);
 
   const totalTax = useMemo(
     () => calcTaxFromTable(grossIncome, table),
@@ -460,51 +428,61 @@ export default function TaxRates() {
                 </div>
               </div>
 
-              <ResponsiveContainer width="100%" height={360}>
-                <BarChart
-                  data={breakdownData}
-                  margin={{ top: 4, right: 20, left: 10, bottom: 10 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="name" />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                    itemStyle={tooltipLabelStyle}
-                  />
-                  <Bar
-                    dataKey="income"
-                    name="Income in bracket"
-                    radius={[4, 4, 0, 0]}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={breakdownData[props.index]?.color}
-                        fillOpacity={
-                          breakdownData[props.index]?.isMarginal ? 1 : 0.65
-                        }
-                      />
-                    )}
-                  />
-                  <Bar
-                    dataKey="tax"
-                    name="Tax owed"
-                    radius={[4, 4, 0, 0]}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={breakdownData[props.index]?.color}
-                        fillOpacity={0.35}
-                      />
-                    )}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={360}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Rectangle,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={breakdownData}
+                    margin={{ top: 4, right: 20, left: 10, bottom: 10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="name" />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                      itemStyle={tooltipLabelStyle}
+                    />
+                    <Bar
+                      dataKey="income"
+                      name="Income in bracket"
+                      radius={[4, 4, 0, 0]}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={breakdownData[props.index]?.color}
+                          fillOpacity={
+                            breakdownData[props.index]?.isMarginal ? 1 : 0.65
+                          }
+                        />
+                      )}
+                    />
+                    <Bar
+                      dataKey="tax"
+                      name="Tax owed"
+                      radius={[4, 4, 0, 0]}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={breakdownData[props.index]?.color}
+                          fillOpacity={0.35}
+                        />
+                      )}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Taller bars = income in that bracket. Shorter bars = tax owed
                 from that bracket. Only income <em>within</em> your top bracket
@@ -520,74 +498,86 @@ export default function TaxRates() {
               <h5 className="text-center mb-3">
                 Effective vs Marginal Rate as Income Rises
               </h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <ComposedChart
-                  data={rateCurveData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 28 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="income"
-                    type="number"
-                    domain={[0, maxCurveIncome]}
-                    tickFormatter={formatChartDollar}
-                    label={{
-                      value: "Gross Income",
-                      position: "insideBottom",
-                      offset: -14,
-                    }}
-                  />
-                  <YAxis
-                    tickFormatter={formatRateTick}
-                    domain={[0, 40]}
-                    width={45}
-                  />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [`${(value ?? 0).toFixed(1)}%`, name ?? ""]}
-                    labelFormatter={(income) =>
-                      `Income: ${formatCurrency(income as number)}`
-                    }
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Area
-                    type="monotone"
-                    dataKey="effectiveRate"
-                    name="Effective Rate"
-                    stroke={EFFECTIVE_COLOR}
-                    fill={EFFECTIVE_COLOR}
-                    fillOpacity={0.15}
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                  <Line
-                    type="stepAfter"
-                    dataKey="marginalRate"
-                    name="Marginal Rate"
-                    stroke={MARGINAL_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                    strokeDasharray="6 3"
-                  />
-                  {grossIncome > 0 && (
-                    <ReferenceLine
-                      x={grossIncome}
-                      stroke="#888"
-                      strokeDasharray="4 3"
+              <LazyChart height={380}>
+                {({
+                  Area,
+                  CartesianGrid,
+                  ComposedChart,
+                  Legend,
+                  Line,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <ComposedChart
+                    data={rateCurveData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 28 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="income"
+                      type="number"
+                      domain={[0, maxCurveIncome]}
+                      tickFormatter={formatChartDollar}
                       label={{
-                        value: "Your income",
-                        position: "insideTopRight",
-                        fontSize: 11,
-                        fill: "#888",
+                        value: "Gross Income",
+                        position: "insideBottom",
+                        offset: -14,
                       }}
                     />
-                  )}
-                </ComposedChart>
-              </ResponsiveContainer>
+                    <YAxis
+                      tickFormatter={formatRateTick}
+                      domain={[0, 40]}
+                      width={45}
+                    />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [`${(value ?? 0).toFixed(1)}%`, name ?? ""]}
+                      labelFormatter={(income) =>
+                        `Income: ${formatCurrency(income as number)}`
+                      }
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Area
+                      type="monotone"
+                      dataKey="effectiveRate"
+                      name="Effective Rate"
+                      stroke={EFFECTIVE_COLOR}
+                      fill={EFFECTIVE_COLOR}
+                      fillOpacity={0.15}
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                    <Line
+                      type="stepAfter"
+                      dataKey="marginalRate"
+                      name="Marginal Rate"
+                      stroke={MARGINAL_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                      strokeDasharray="6 3"
+                    />
+                    {grossIncome > 0 && (
+                      <ReferenceLine
+                        x={grossIncome}
+                        stroke="#888"
+                        strokeDasharray="4 3"
+                        label={{
+                          value: "Your income",
+                          position: "insideTopRight",
+                          fontSize: 11,
+                          fill: "#888",
+                        }}
+                      />
+                    )}
+                  </ComposedChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 The{" "}
                 <span style={{ color: EFFECTIVE_COLOR }}>effective rate</span>{" "}

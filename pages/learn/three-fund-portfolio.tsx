@@ -5,27 +5,14 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
-import {
-  ComposedChart,
-  Area,
-  Line,
-  Bar,
-  BarChart,
-  Rectangle,
-  ScatterChart,
-  Scatter,
-  XAxis,
-  YAxis,
-  ZAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer } from "../../src/components";
+import { Header, Footer, LazyChart } from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
-import { formatCurrency, formatPercent } from "../../src/utils";
+import {
+  formatCurrency,
+  formatPercent,
+  formatChartDollar,
+} from "../../src/utils";
 import retirementStyles from "../../styles/Retirement.module.scss";
 import shared from "../../styles/shared.module.scss";
 import styles from "../../styles/ThreeFundPortfolio.module.scss";
@@ -163,13 +150,6 @@ const PRESETS = [
 ] as const;
 
 // ─── Chart helpers ───────────────────────────────────────────────────────────
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${Math.round(v / 1_000)}k`
-      : `$${v}`;
 
 type ChartView = "growth" | "risk-return" | "compare";
 type CompareMetric = "return" | "volatility" | "sharpe";
@@ -496,78 +476,90 @@ export default function ThreeFundPortfolio() {
                 reference. {years}-year horizon, {formatCurrency(initial)} lump
                 sum.
               </p>
-              <ResponsiveContainer width="100%" height={340}>
-                <ComposedChart
-                  data={growthData}
-                  margin={{ top: 8, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="year"
-                    label={{
-                      value: "Years",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    content={({ active, payload, label }) => {
-                      if (!active || !payload?.length) return null;
-                      const d = payload[0]?.payload as GrowthPoint;
-                      if (!d) return null;
-                      return (
-                        <div className={styles.chartTooltip}>
-                          <div className={styles.tooltipLabel}>
-                            Year {label}
+              <LazyChart height={340}>
+                {({
+                  Area,
+                  CartesianGrid,
+                  ComposedChart,
+                  Legend,
+                  Line,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <ComposedChart
+                    data={growthData}
+                    margin={{ top: 8, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="year"
+                      label={{
+                        value: "Years",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload?.length) return null;
+                        const d = payload[0]?.payload as GrowthPoint;
+                        if (!d) return null;
+                        return (
+                          <div className={styles.chartTooltip}>
+                            <div className={styles.tooltipLabel}>
+                              Year {label}
+                            </div>
+                            <div style={{ color: "#0070f3" }}>
+                              Your Portfolio: {formatCurrency(d.median)}
+                            </div>
+                            <div className={styles.tooltipMuted}>
+                              Range: {formatCurrency(d.p10)} –{" "}
+                              {formatCurrency(d.p90)}
+                            </div>
+                            <div style={{ color: "#6c757d" }}>
+                              Classic 3-Fund:{" "}
+                              {formatCurrency(d.threeFundMedian)}
+                            </div>
                           </div>
-                          <div style={{ color: "#0070f3" }}>
-                            Your Portfolio: {formatCurrency(d.median)}
-                          </div>
-                          <div className={styles.tooltipMuted}>
-                            Range: {formatCurrency(d.p10)} –{" "}
-                            {formatCurrency(d.p90)}
-                          </div>
-                          <div style={{ color: "#6c757d" }}>
-                            Classic 3-Fund: {formatCurrency(d.threeFundMedian)}
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Area
-                    dataKey="bandLow"
-                    stackId="band"
-                    fill="transparent"
-                    stroke="none"
-                    legendType="none"
-                  />
-                  <Area
-                    dataKey="bandHeight"
-                    stackId="band"
-                    fill="#0070f3"
-                    fillOpacity={0.15}
-                    stroke="none"
-                    name="P10–P90 range"
-                  />
-                  <Line
-                    dataKey="median"
-                    stroke="#0070f3"
-                    strokeWidth={2}
-                    dot={false}
-                    name="Your Portfolio"
-                  />
-                  <Line
-                    dataKey="threeFundMedian"
-                    stroke="#6c757d"
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    dot={false}
-                    name="Classic 3-Fund (60/20/20)"
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
+                        );
+                      }}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Area
+                      dataKey="bandLow"
+                      stackId="band"
+                      fill="transparent"
+                      stroke="none"
+                      legendType="none"
+                    />
+                    <Area
+                      dataKey="bandHeight"
+                      stackId="band"
+                      fill="#0070f3"
+                      fillOpacity={0.15}
+                      stroke="none"
+                      name="P10–P90 range"
+                    />
+                    <Line
+                      dataKey="median"
+                      stroke="#0070f3"
+                      strokeWidth={2}
+                      dot={false}
+                      name="Your Portfolio"
+                    />
+                    <Line
+                      dataKey="threeFundMedian"
+                      stroke="#6c757d"
+                      strokeWidth={2}
+                      strokeDasharray="5 5"
+                      dot={false}
+                      name="Classic 3-Fund (60/20/20)"
+                    />
+                  </ComposedChart>
+                )}
+              </LazyChart>
             </div>
           )}
 
@@ -580,116 +572,131 @@ export default function ThreeFundPortfolio() {
                 the line are more efficient. <strong>Sharpe ratio</strong> =
                 (return − 4% risk-free) ÷ volatility.
               </p>
-              <ResponsiveContainer width="100%" height={400}>
-                <ScatterChart
-                  margin={{ top: 30, right: 30, left: 10, bottom: 40 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    type="number"
-                    dataKey="x"
-                    domain={[3, 18]}
-                    tickFormatter={(v) => `${v}%`}
-                    label={{
-                      value: "Annual Volatility (risk)",
-                      position: "insideBottom",
-                      offset: -20,
-                    }}
-                  />
-                  <YAxis
-                    type="number"
-                    dataKey="y"
-                    domain={[3, 12]}
-                    tickFormatter={(v) => `${Number(v)}%`}
-                    label={{
-                      value: "Expected Return (%)",
-                      angle: -90,
-                      position: "insideLeft",
-                      style: { textAnchor: "middle" },
-                      offset: 10,
-                    }}
-                    width={65}
-                  />
-                  <ZAxis range={[30, 30]} />
-                  <Tooltip
-                    cursor={{ strokeDasharray: "3 3" }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const d = payload[0]?.payload;
-                      if (!d) return null;
+              <LazyChart height={400}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Scatter,
+                  ScatterChart,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                  ZAxis,
+                }) => (
+                  <ScatterChart
+                    margin={{ top: 30, right: 30, left: 10, bottom: 40 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      type="number"
+                      dataKey="x"
+                      domain={[3, 18]}
+                      tickFormatter={(v) => `${v}%`}
+                      label={{
+                        value: "Annual Volatility (risk)",
+                        position: "insideBottom",
+                        offset: -20,
+                      }}
+                    />
+                    <YAxis
+                      type="number"
+                      dataKey="y"
+                      domain={[3, 12]}
+                      tickFormatter={(v) => `${Number(v)}%`}
+                      label={{
+                        value: "Expected Return (%)",
+                        angle: -90,
+                        position: "insideLeft",
+                        style: { textAnchor: "middle" },
+                        offset: 10,
+                      }}
+                      width={65}
+                    />
+                    <ZAxis range={[30, 30]} />
+                    <Tooltip
+                      cursor={{ strokeDasharray: "3 3" }}
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null;
+                        const d = payload[0]?.payload;
+                        if (!d) return null;
+                        return (
+                          <div className={styles.chartTooltip}>
+                            {d.name && (
+                              <div className={styles.tooltipLabel}>
+                                {d.name}
+                              </div>
+                            )}
+                            <div>Return: {(d.y as number).toFixed(1)}%</div>
+                            <div>Volatility: {(d.x as number).toFixed(1)}%</div>
+                            {d.sharpe != null && (
+                              <div>
+                                Sharpe: {(d.sharpe as number).toFixed(2)}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }}
+                    />
+                    <Legend verticalAlign="top" wrapperStyle={{ top: 0 }} />
+
+                    {/* Iso-Sharpe line through user's portfolio */}
+                    <Scatter
+                      data={isoSharpeLineData}
+                      line={{
+                        stroke: "#0070f3",
+                        strokeWidth: 1.5,
+                        strokeDasharray: "6 3",
+                        strokeOpacity: 0.5,
+                      }}
+                      shape={(props: { cx?: number; cy?: number }) => (
+                        <circle cx={props.cx ?? 0} cy={props.cy ?? 0} r={0} />
+                      )}
+                      legendType="none"
+                    />
+
+                    {/* Feasible set background */}
+                    <Scatter
+                      data={frontierData}
+                      fill="#adb5bd"
+                      opacity={0.4}
+                      legendType="none"
+                      name="bg"
+                    />
+
+                    {/* Named comparison portfolios */}
+                    {COMPARE_PORTFOLIOS.map((p) => {
+                      const point = presetScatterData.find(
+                        (d) => d.name === p.name,
+                      )!;
                       return (
-                        <div className={styles.chartTooltip}>
-                          {d.name && (
-                            <div className={styles.tooltipLabel}>{d.name}</div>
-                          )}
-                          <div>Return: {(d.y as number).toFixed(1)}%</div>
-                          <div>Volatility: {(d.x as number).toFixed(1)}%</div>
-                          {d.sharpe != null && (
-                            <div>Sharpe: {(d.sharpe as number).toFixed(2)}</div>
-                          )}
-                        </div>
+                        <Scatter
+                          key={p.name}
+                          name={p.name}
+                          data={[point]}
+                          fill={p.color}
+                        />
                       );
-                    }}
-                  />
-                  <Legend verticalAlign="top" wrapperStyle={{ top: 0 }} />
+                    })}
 
-                  {/* Iso-Sharpe line through user's portfolio */}
-                  <Scatter
-                    data={isoSharpeLineData}
-                    line={{
-                      stroke: "#0070f3",
-                      strokeWidth: 1.5,
-                      strokeDasharray: "6 3",
-                      strokeOpacity: 0.5,
-                    }}
-                    shape={(props: { cx?: number; cy?: number }) => (
-                      <circle cx={props.cx ?? 0} cy={props.cy ?? 0} r={0} />
-                    )}
-                    legendType="none"
-                  />
-
-                  {/* Feasible set background */}
-                  <Scatter
-                    data={frontierData}
-                    fill="#adb5bd"
-                    opacity={0.4}
-                    legendType="none"
-                    name="bg"
-                  />
-
-                  {/* Named comparison portfolios */}
-                  {COMPARE_PORTFOLIOS.map((p) => {
-                    const point = presetScatterData.find(
-                      (d) => d.name === p.name,
-                    )!;
-                    return (
-                      <Scatter
-                        key={p.name}
-                        name={p.name}
-                        data={[point]}
-                        fill={p.color}
-                      />
-                    );
-                  })}
-
-                  {/* Your portfolio */}
-                  <Scatter
-                    name="Your Portfolio"
-                    data={userScatterPoint}
-                    fill="#0070f3"
-                    shape={(props: { cx?: number; cy?: number }) => (
-                      <circle
-                        cx={props.cx ?? 0}
-                        cy={props.cy ?? 0}
-                        r={9}
-                        fill="#0070f3"
-                        stroke="white"
-                        strokeWidth={2}
-                      />
-                    )}
-                  />
-                </ScatterChart>
-              </ResponsiveContainer>
+                    {/* Your portfolio */}
+                    <Scatter
+                      name="Your Portfolio"
+                      data={userScatterPoint}
+                      fill="#0070f3"
+                      shape={(props: { cx?: number; cy?: number }) => (
+                        <circle
+                          cx={props.cx ?? 0}
+                          cy={props.cy ?? 0}
+                          r={9}
+                          fill="#0070f3"
+                          stroke="white"
+                          strokeWidth={2}
+                        />
+                      )}
+                    />
+                  </ScatterChart>
+                )}
+              </LazyChart>
             </div>
           )}
 
@@ -735,48 +742,58 @@ export default function ThreeFundPortfolio() {
                 {compareMetric === "sharpe" &&
                   "Return earned per unit of risk (Sharpe ratio). Higher is better — it means more efficient use of risk."}
               </p>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart
-                  data={compareData}
-                  margin={{ top: 8, right: 20, left: 10, bottom: 8 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="name" tick={false} axisLine={false} />
-                  <YAxis
-                    tickFormatter={(v) =>
-                      compareMetric === "sharpe"
-                        ? (v as number).toFixed(2)
-                        : `${v}%`
-                    }
-                    width={55}
-                  />
-                  <Tooltip
-                    formatter={(value) => [
-                      compareMetric === "sharpe"
-                        ? (value as number).toFixed(2)
-                        : `${value}%`,
-                      compareMetric === "return"
-                        ? "Expected Return"
-                        : compareMetric === "volatility"
-                          ? "Volatility"
-                          : "Sharpe Ratio",
-                    ]}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                    itemStyle={tooltipLabelStyle}
-                  />
-                  <Bar
-                    dataKey={compareMetric}
-                    radius={[4, 4, 0, 0]}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={compareData[props.index]?.color}
-                      />
-                    )}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={300}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Rectangle,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={compareData}
+                    margin={{ top: 8, right: 20, left: 10, bottom: 8 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="name" tick={false} axisLine={false} />
+                    <YAxis
+                      tickFormatter={(v) =>
+                        compareMetric === "sharpe"
+                          ? (v as number).toFixed(2)
+                          : `${v}%`
+                      }
+                      width={55}
+                    />
+                    <Tooltip
+                      formatter={(value) => [
+                        compareMetric === "sharpe"
+                          ? (value as number).toFixed(2)
+                          : `${value}%`,
+                        compareMetric === "return"
+                          ? "Expected Return"
+                          : compareMetric === "volatility"
+                            ? "Volatility"
+                            : "Sharpe Ratio",
+                      ]}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                      itemStyle={tooltipLabelStyle}
+                    />
+                    <Bar
+                      dataKey={compareMetric}
+                      radius={[4, 4, 0, 0]}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={compareData[props.index]?.color}
+                        />
+                      )}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
               <div className={styles.compareLegend}>
                 {compareData.map((entry) => (
                   <div key={entry.name} className={styles.legendItem}>

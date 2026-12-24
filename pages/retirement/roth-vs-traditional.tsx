@@ -9,24 +9,18 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import {
   calcRothVsTraditional,
@@ -65,13 +59,6 @@ const ROTH_COLOR = "#3498db";
 const TRAD_COLOR = "#e67e22";
 const TRAD_SAVINGS_COLOR = "#f39c12";
 const REF_COLOR = "#e74c3c";
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 type ChartView = "breakeven" | "growth" | "burndown";
 type TablePreset = PresetId | "custom";
@@ -154,9 +141,6 @@ export default function RothVsTraditional() {
 
   const setField = <K extends keyof CoreInputs>(key: K, value: CoreInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
-
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
 
   // ── Derived tax table ──────────────────────────────────────────────────────
   const retirementTaxTable = useMemo<RetirementTaxTable>(() => {
@@ -904,62 +888,73 @@ export default function RothVsTraditional() {
               <h5 className="text-center mb-3">
                 After-Tax Value vs Effective Retirement Tax Rate
               </h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <LineChart
-                  data={result.sensitivityData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="rate"
-                    tickFormatter={(v) => `${v}%`}
-                    label={{
-                      value: "Effective Retirement Tax Rate",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(rate) => `Effective rate: ${rate}%`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Line
-                    type="monotone"
-                    dataKey="traditional"
-                    name="Traditional (incl. reinvested savings)"
-                    stroke={TRAD_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="roth"
-                    name="Roth 401k"
-                    stroke={ROTH_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <ReferenceLine
-                    x={estimatedRatePercent}
-                    stroke={REF_COLOR}
-                    strokeDasharray="5 4"
-                    label={{
-                      value: `Your estimate: ${estimatedRatePercent}%`,
-                      position: "insideTopRight",
-                      fill: REF_COLOR,
-                      fontSize: 11,
-                      dx: 4,
-                    }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <LazyChart height={380}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Line,
+                  LineChart,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={result.sensitivityData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="rate"
+                      tickFormatter={(v) => `${v}%`}
+                      label={{
+                        value: "Effective Retirement Tax Rate",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(rate) => `Effective rate: ${rate}%`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Line
+                      type="monotone"
+                      dataKey="traditional"
+                      name="Traditional (incl. reinvested savings)"
+                      stroke={TRAD_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="roth"
+                      name="Roth 401k"
+                      stroke={ROTH_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <ReferenceLine
+                      x={estimatedRatePercent}
+                      stroke={REF_COLOR}
+                      strokeDasharray="5 4"
+                      label={{
+                        value: `Your estimate: ${estimatedRatePercent}%`,
+                        position: "insideTopRight",
+                        fill: REF_COLOR,
+                        fontSize: 11,
+                        dx: 4,
+                      }}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Lines cross at{" "}
                 <strong>{formatPercent(result.breakEvenRate)}</strong> (your
@@ -977,47 +972,57 @@ export default function RothVsTraditional() {
                 <h5 className="text-center mb-3">
                   Gross Account Balance Over Time
                 </h5>
-                <ResponsiveContainer width="100%" height={380}>
-                  <BarChart
-                    data={result.yearlyData}
-                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis
-                      dataKey="age"
-                      label={{
-                        value: "Age",
-                        position: "insideBottom",
-                        offset: -12,
-                      }}
-                    />
-                    <YAxis tickFormatter={formatChartDollar} width={65} />
-                    <Tooltip
-                      formatter={(
-                        value: number | undefined,
-                        name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
-                      labelFormatter={(age) => `Age ${age}`}
-                      contentStyle={tooltipStyle}
-                      labelStyle={tooltipLabelStyle}
-                    />
-                    <Legend verticalAlign="top" />
-                    <Bar
-                      dataKey="accountBalance"
-                      name="401k Balance (both)"
-                      stackId="a"
-                      fill="#2ecc71"
-                      fillOpacity={0.85}
-                    />
-                    <Bar
-                      dataKey="taxSavingsBalance"
-                      name="Traditional: Tax Savings Reinvested"
-                      stackId="b"
-                      fill={TRAD_COLOR}
-                      fillOpacity={0.85}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <LazyChart height={380}>
+                  {({
+                    Bar,
+                    BarChart,
+                    CartesianGrid,
+                    Legend,
+                    Tooltip,
+                    XAxis,
+                    YAxis,
+                  }) => (
+                    <BarChart
+                      data={result.yearlyData}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis
+                        dataKey="age"
+                        label={{
+                          value: "Age",
+                          position: "insideBottom",
+                          offset: -12,
+                        }}
+                      />
+                      <YAxis tickFormatter={formatChartDollar} width={65} />
+                      <Tooltip
+                        formatter={(
+                          value: number | undefined,
+                          name: string | undefined,
+                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        labelFormatter={(age) => `Age ${age}`}
+                        contentStyle={tooltipStyle}
+                        labelStyle={tooltipLabelStyle}
+                      />
+                      <Legend verticalAlign="top" />
+                      <Bar
+                        dataKey="accountBalance"
+                        name="401k Balance (both)"
+                        stackId="a"
+                        fill="#2ecc71"
+                        fillOpacity={0.85}
+                      />
+                      <Bar
+                        dataKey="taxSavingsBalance"
+                        name="Traditional: Tax Savings Reinvested"
+                        stackId="b"
+                        fill={TRAD_COLOR}
+                        fillOpacity={0.85}
+                      />
+                    </BarChart>
+                  )}
+                </LazyChart>
                 <p className={shared.chartNote}>
                   Both accounts accumulate the same 401k balance (green).
                   Traditional also generates reinvested tax savings (orange) —
@@ -1028,63 +1033,74 @@ export default function RothVsTraditional() {
 
               <div className={shared.chartWrap}>
                 <h5 className="text-center mb-3">After-Tax Value Over Time</h5>
-                <ResponsiveContainer width="100%" height={380}>
-                  <LineChart
-                    data={growthAfterTaxData}
-                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis
-                      dataKey="age"
-                      label={{
-                        value: "Age",
-                        position: "insideBottom",
-                        offset: -12,
-                      }}
-                    />
-                    <YAxis tickFormatter={formatChartDollar} width={65} />
-                    <Tooltip
-                      formatter={(
-                        value: number | undefined,
-                        name: string | undefined,
-                      ) => [formatCurrency(value ?? 0), name ?? ""]}
-                      labelFormatter={(age) => `Age ${age}`}
-                      contentStyle={tooltipStyle}
-                      labelStyle={tooltipLabelStyle}
-                    />
-                    <Legend verticalAlign="top" />
-                    {inputs.currentAge < EARLY_PENALTY_AGE && (
-                      <ReferenceLine
-                        x={EARLY_PENALTY_AGE}
-                        stroke={REF_COLOR}
-                        strokeDasharray="5 4"
+                <LazyChart height={380}>
+                  {({
+                    CartesianGrid,
+                    Legend,
+                    Line,
+                    LineChart,
+                    ReferenceLine,
+                    Tooltip,
+                    XAxis,
+                    YAxis,
+                  }) => (
+                    <LineChart
+                      data={growthAfterTaxData}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis
+                        dataKey="age"
                         label={{
-                          value: "Age 60: penalty ends",
-                          position: "insideTopRight",
-                          fill: REF_COLOR,
-                          fontSize: 11,
-                          dx: 4,
+                          value: "Age",
+                          position: "insideBottom",
+                          offset: -12,
                         }}
                       />
-                    )}
-                    <Line
-                      type="monotone"
-                      dataKey="rothAfterTax"
-                      name="Roth After-Tax"
-                      stroke={ROTH_COLOR}
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="tradAfterTax"
-                      name="Traditional After-Tax (incl. savings)"
-                      stroke={TRAD_COLOR}
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                      <YAxis tickFormatter={formatChartDollar} width={65} />
+                      <Tooltip
+                        formatter={(
+                          value: number | undefined,
+                          name: string | undefined,
+                        ) => [formatCurrency(value ?? 0), name ?? ""]}
+                        labelFormatter={(age) => `Age ${age}`}
+                        contentStyle={tooltipStyle}
+                        labelStyle={tooltipLabelStyle}
+                      />
+                      <Legend verticalAlign="top" />
+                      {inputs.currentAge < EARLY_PENALTY_AGE && (
+                        <ReferenceLine
+                          x={EARLY_PENALTY_AGE}
+                          stroke={REF_COLOR}
+                          strokeDasharray="5 4"
+                          label={{
+                            value: "Age 60: penalty ends",
+                            position: "insideTopRight",
+                            fill: REF_COLOR,
+                            fontSize: 11,
+                            dx: 4,
+                          }}
+                        />
+                      )}
+                      <Line
+                        type="monotone"
+                        dataKey="rothAfterTax"
+                        name="Roth After-Tax"
+                        stroke={ROTH_COLOR}
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="tradAfterTax"
+                        name="Traditional After-Tax (incl. savings)"
+                        stroke={TRAD_COLOR}
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                    </LineChart>
+                  )}
+                </LazyChart>
                 <p className={shared.chartNote}>
                   Estimated liquidation value at each age after income tax and
                   any early withdrawal penalties. Before age 59.5: Traditional
@@ -1183,49 +1199,59 @@ export default function RothVsTraditional() {
 
               {/* Chart 1: Account balance over retirement */}
               <p className={shared.chartSubtitle}>Account Balance</p>
-              <ResponsiveContainer width="100%" height={280}>
-                <LineChart
-                  data={burndownChartData}
-                  margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(age) => `Age ${age}`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Line
-                    type="monotone"
-                    dataKey="tradTotal"
-                    name="Trad Total Balance"
-                    stroke={TRAD_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="rothBalance"
-                    name="Roth Balance"
-                    stroke={ROTH_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <LazyChart height={280}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Line,
+                  LineChart,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={burndownChartData}
+                    margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
+                      label={{
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(age) => `Age ${age}`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Line
+                      type="monotone"
+                      dataKey="tradTotal"
+                      name="Trad Total Balance"
+                      stroke={TRAD_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="rothBalance"
+                      name="Roth Balance"
+                      stroke={ROTH_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Orange = Traditional total (401k + reinvested savings), blue =
                 Roth.{" "}
@@ -1241,57 +1267,67 @@ export default function RothVsTraditional() {
               >
                 Annual Income
               </p>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart
-                  data={burndownChartData}
-                  margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(age) => `Age ${age}`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Bar
-                    dataKey="otherIncome"
-                    name="Ordinary Income"
-                    fill="#2ecc71"
-                    fillOpacity={0.85}
-                  />
-                  <Bar
-                    dataKey="annualTradNet"
-                    name="Trad 401k Net"
-                    fill={TRAD_COLOR}
-                    fillOpacity={0.85}
-                  />
-                  <Bar
-                    dataKey="tradSavingsNet"
-                    name="Trad Savings (LTCG)"
-                    fill={TRAD_SAVINGS_COLOR}
-                    fillOpacity={0.85}
-                  />
-                  <Bar
-                    dataKey="annualRothNet"
-                    name="Roth 401k Net"
-                    fill={ROTH_COLOR}
-                    fillOpacity={0.85}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={280}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Legend,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={burndownChartData}
+                    margin={{ top: 4, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
+                      label={{
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(age) => `Age ${age}`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Bar
+                      dataKey="otherIncome"
+                      name="Ordinary Income"
+                      fill="#2ecc71"
+                      fillOpacity={0.85}
+                    />
+                    <Bar
+                      dataKey="annualTradNet"
+                      name="Trad 401k Net"
+                      fill={TRAD_COLOR}
+                      fillOpacity={0.85}
+                    />
+                    <Bar
+                      dataKey="tradSavingsNet"
+                      name="Trad Savings (LTCG)"
+                      fill={TRAD_SAVINGS_COLOR}
+                      fillOpacity={0.85}
+                    />
+                    <Bar
+                      dataKey="annualRothNet"
+                      name="Roth 401k Net"
+                      fill={ROTH_COLOR}
+                      fillOpacity={0.85}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Green = ordinary income (SS + wages, same for both). Orange =
                 Traditional net 401k take-home (ordinary income tax). Gold =

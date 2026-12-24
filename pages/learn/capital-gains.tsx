@@ -6,40 +6,29 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
-import {
-  BarChart,
-  Bar,
-  ComposedChart,
-  Line,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  ResponsiveContainer,
-  Rectangle,
-} from "recharts";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+import {
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import {
   calcTaxFromTable,
+  getPresetTable,
   calcLtcgTax,
   computeTaxableLtcg,
   getMarginalRateFromTable,
-  BRACKETS_SINGLE,
-  BRACKETS_MFJ,
   LTCG_BRACKETS_SINGLE,
   LTCG_BRACKETS_MFJ,
-  STD_DEDUCTION_SINGLE,
-  STD_DEDUCTION_MFJ,
 } from "../../src/utils/retirement_tax_tables";
 import type {
   FilingStatus,
@@ -78,13 +67,6 @@ function ltcgColor(rate: number): string {
 
 // ─── Formatters ────────────────────────────────────────────────────────────────
 
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
-
 const formatRateTick = (v: number) => `${v.toFixed(0)}%`;
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -101,17 +83,6 @@ interface IncomeSegment {
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeTable(filing: FilingStatus): RetirementTaxTable {
-  return {
-    id: `federal_${filing}`,
-    name: `${TAX_YEAR} Federal`,
-    description: `${TAX_YEAR} U.S. federal income tax brackets`,
-    standardDeduction:
-      filing === "mfj" ? STD_DEDUCTION_MFJ : STD_DEDUCTION_SINGLE,
-    brackets: filing === "mfj" ? BRACKETS_MFJ : BRACKETS_SINGLE,
-  };
-}
 
 function buildIncomeSegments(
   ordinaryIncome: number,
@@ -288,10 +259,7 @@ export default function CapitalGains() {
   const [gains, setGains] = useState(DEFAULT_GAINS);
   const [chartView, setChartView] = useState<ChartView>("breakdown");
 
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
-
-  const table = useMemo(() => makeTable(filing), [filing]);
+  const table = useMemo(() => getPresetTable("federal", filing), [filing]);
   const stdDed = table.standardDeduction;
 
   const taxableOrdinary = Math.max(0, ordinaryIncome - stdDed);
@@ -634,51 +602,61 @@ export default function CapitalGains() {
                 </div>
               </div>
 
-              <ResponsiveContainer width="100%" height={400}>
-                <BarChart
-                  data={segments}
-                  margin={{ top: 4, right: 20, left: 10, bottom: 10 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                    itemStyle={tooltipLabelStyle}
-                  />
-                  <Bar
-                    dataKey="income"
-                    name="Income in bracket"
-                    radius={[4, 4, 0, 0]}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={segments[props.index]?.color}
-                        fillOpacity={
-                          segments[props.index]?.isMarginal ? 1 : 0.65
-                        }
-                      />
-                    )}
-                  />
-                  <Bar
-                    dataKey="tax"
-                    name="Tax owed"
-                    radius={[4, 4, 0, 0]}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={segments[props.index]?.color}
-                        fillOpacity={0.35}
-                      />
-                    )}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={400}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Rectangle,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={segments}
+                    margin={{ top: 4, right: 20, left: 10, bottom: 10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                      itemStyle={tooltipLabelStyle}
+                    />
+                    <Bar
+                      dataKey="income"
+                      name="Income in bracket"
+                      radius={[4, 4, 0, 0]}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={segments[props.index]?.color}
+                          fillOpacity={
+                            segments[props.index]?.isMarginal ? 1 : 0.65
+                          }
+                        />
+                      )}
+                    />
+                    <Bar
+                      dataKey="tax"
+                      name="Tax owed"
+                      radius={[4, 4, 0, 0]}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={segments[props.index]?.color}
+                          fillOpacity={0.35}
+                        />
+                      )}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Ordinary income brackets are shown first (green → red), then
                 LTCG / qualified dividends (teal = 0%, orange = 15%, red = 20%).
@@ -701,84 +679,96 @@ export default function CapitalGains() {
                 how earning more ordinary income pushes gains into higher LTCG
                 brackets.
               </p>
-              <ResponsiveContainer width="100%" height={380}>
-                <ComposedChart
-                  data={rateCurveData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 28 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="income"
-                    type="number"
-                    domain={[0, maxCurveIncome]}
-                    tickFormatter={formatChartDollar}
-                    label={{
-                      value: "Ordinary Income",
-                      position: "insideBottom",
-                      offset: -14,
-                    }}
-                  />
-                  <YAxis
-                    tickFormatter={formatRateTick}
-                    domain={[0, 40]}
-                    width={45}
-                  />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [`${(value ?? 0).toFixed(1)}%`, name ?? ""]}
-                    labelFormatter={(income) =>
-                      `Ordinary Income: ${formatCurrency(income as number)}`
-                    }
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Area
-                    type="monotone"
-                    dataKey="ordinaryEffective"
-                    name="Ordinary Effective Rate"
-                    stroke={EFFECTIVE_COLOR}
-                    fill={EFFECTIVE_COLOR}
-                    fillOpacity={0.1}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="stepAfter"
-                    dataKey="ltcgRate"
-                    name="LTCG Rate on Gains"
-                    stroke={LTCG_COLOR_0}
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="combinedEffective"
-                    name="Combined Effective Rate"
-                    stroke={COMBINED_COLOR}
-                    fill={COMBINED_COLOR}
-                    fillOpacity={0.08}
-                    strokeWidth={2}
-                    strokeDasharray="6 3"
-                    dot={false}
-                  />
-                  {ordinaryIncome > 0 && (
-                    <ReferenceLine
-                      x={ordinaryIncome}
-                      stroke="#888"
-                      strokeDasharray="4 3"
+              <LazyChart height={380}>
+                {({
+                  Area,
+                  CartesianGrid,
+                  ComposedChart,
+                  Legend,
+                  Line,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <ComposedChart
+                    data={rateCurveData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 28 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="income"
+                      type="number"
+                      domain={[0, maxCurveIncome]}
+                      tickFormatter={formatChartDollar}
                       label={{
-                        value: "Your income",
-                        position: "insideTopRight",
-                        fontSize: 11,
-                        fill: "#888",
+                        value: "Ordinary Income",
+                        position: "insideBottom",
+                        offset: -14,
                       }}
                     />
-                  )}
-                </ComposedChart>
-              </ResponsiveContainer>
+                    <YAxis
+                      tickFormatter={formatRateTick}
+                      domain={[0, 40]}
+                      width={45}
+                    />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [`${(value ?? 0).toFixed(1)}%`, name ?? ""]}
+                      labelFormatter={(income) =>
+                        `Ordinary Income: ${formatCurrency(income as number)}`
+                      }
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Area
+                      type="monotone"
+                      dataKey="ordinaryEffective"
+                      name="Ordinary Effective Rate"
+                      stroke={EFFECTIVE_COLOR}
+                      fill={EFFECTIVE_COLOR}
+                      fillOpacity={0.1}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="stepAfter"
+                      dataKey="ltcgRate"
+                      name="LTCG Rate on Gains"
+                      stroke={LTCG_COLOR_0}
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="combinedEffective"
+                      name="Combined Effective Rate"
+                      stroke={COMBINED_COLOR}
+                      fill={COMBINED_COLOR}
+                      fillOpacity={0.08}
+                      strokeWidth={2}
+                      strokeDasharray="6 3"
+                      dot={false}
+                    />
+                    {ordinaryIncome > 0 && (
+                      <ReferenceLine
+                        x={ordinaryIncome}
+                        stroke="#888"
+                        strokeDasharray="4 3"
+                        label={{
+                          value: "Your income",
+                          position: "insideTopRight",
+                          fontSize: 11,
+                          fill: "#888",
+                        }}
+                      />
+                    )}
+                  </ComposedChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 The teal step line shows your LTCG rate on gains — it jumps from
                 0% → 15% → 20% as ordinary income rises past the LTCG
