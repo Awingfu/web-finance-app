@@ -6,27 +6,20 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  Rectangle,
-  ResponsiveContainer,
-} from "recharts";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+import {
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import {
   calcDcaVsLumpSum,
@@ -43,13 +36,6 @@ import styles from "../../styles/DcaVsLumpSum.module.scss";
 const DCA_COLOR = "#2980b9";
 const LUMP_COLOR = "#8e44ad";
 const CASH_COLOR = "#95a5a6";
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 const formatMonth = (m: number) =>
   m >= 24 ? `${parseFloat((m / 12).toFixed(1))}yr` : `${m}mo`;
@@ -147,9 +133,6 @@ export default function DcaVsLumpSum() {
 
   const setField = <K extends keyof DcaInputs>(key: K, value: DcaInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
-
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
 
   const result = useMemo(() => calcDcaVsLumpSum(inputs), [inputs]);
 
@@ -558,76 +541,87 @@ export default function DcaVsLumpSum() {
               >
                 DCA total includes cash still in HYSA
               </p>
-              <ResponsiveContainer width="100%" height={380}>
-                <LineChart
-                  data={chartData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="month"
-                    type="number"
-                    domain={[0, horizonMonths]}
-                    tickFormatter={formatMonth}
-                    label={{
-                      value: "Time",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(m) =>
-                      `Month ${m} (${formatMonth(m as number)})`
-                    }
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  {inputs.dcaMonths > 1 && (
-                    <ReferenceLine
-                      x={inputs.dcaMonths - 1}
-                      stroke={DCA_COLOR}
-                      strokeDasharray="4 3"
+              <LazyChart height={380}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Line,
+                  LineChart,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={chartData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="month"
+                      type="number"
+                      domain={[0, horizonMonths]}
+                      tickFormatter={formatMonth}
                       label={{
-                        value: "DCA complete",
-                        position: "insideTopLeft",
-                        fontSize: 11,
-                        fill: DCA_COLOR,
+                        value: "Time",
+                        position: "insideBottom",
+                        offset: -12,
                       }}
                     />
-                  )}
-                  <Line
-                    type="monotone"
-                    dataKey="dcaTotal"
-                    name="DCA (invested + HYSA cash)"
-                    stroke={DCA_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="lumpSumPortfolio"
-                    name="Lump Sum"
-                    stroke={LUMP_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="dcaCash"
-                    name="DCA uninvested cash (HYSA)"
-                    stroke={CASH_COLOR}
-                    strokeWidth={1.5}
-                    strokeDasharray="5 3"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(m) =>
+                        `Month ${m} (${formatMonth(m as number)})`
+                      }
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    {inputs.dcaMonths > 1 && (
+                      <ReferenceLine
+                        x={inputs.dcaMonths - 1}
+                        stroke={DCA_COLOR}
+                        strokeDasharray="4 3"
+                        label={{
+                          value: "DCA complete",
+                          position: "insideTopLeft",
+                          fontSize: 11,
+                          fill: DCA_COLOR,
+                        }}
+                      />
+                    )}
+                    <Line
+                      type="monotone"
+                      dataKey="dcaTotal"
+                      name="DCA (invested + HYSA cash)"
+                      stroke={DCA_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="lumpSumPortfolio"
+                      name="Lump Sum"
+                      stroke={LUMP_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="dcaCash"
+                      name="DCA uninvested cash (HYSA)"
+                      stroke={CASH_COLOR}
+                      strokeWidth={1.5}
+                      strokeDasharray="5 3"
+                      dot={false}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 The dashed gray line shows cash still in the HYSA waiting to be
                 deployed. The last installment goes in at month{" "}
@@ -643,38 +637,48 @@ export default function DcaVsLumpSum() {
               <h5 className="text-center mb-3">
                 Final Portfolio Value at {inputs.investmentHorizonYears} Years
               </h5>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart
-                  data={barData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 10 }}
-                  barCategoryGap="35%"
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis dataKey="name" />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Bar
-                    dataKey="value"
-                    name="Final Value"
-                    isAnimationActive={false}
-                    shape={(props: BarShapeProps) => (
-                      <Rectangle
-                        {...props}
-                        fill={barData[props.index]?.fill ?? "#888"}
-                        fillOpacity={0.85}
-                        radius={4}
-                      />
-                    )}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={280}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Rectangle,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={barData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 10 }}
+                    barCategoryGap="35%"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="name" />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Bar
+                      dataKey="value"
+                      name="Final Value"
+                      isAnimationActive={false}
+                      shape={(props: BarShapeProps) => (
+                        <Rectangle
+                          {...props}
+                          fill={barData[props.index]?.fill ?? "#888"}
+                          fillOpacity={0.85}
+                          radius={4}
+                        />
+                      )}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
 
               {/* Breakdown table */}
               <div className="mt-3">
@@ -743,72 +747,82 @@ export default function DcaVsLumpSum() {
                   </span>
                 )}
               </h5>
-              <ResponsiveContainer width="100%" height={320}>
-                <LineChart
-                  data={pricePath}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="month"
-                    type="number"
-                    domain={[0, horizonMonths]}
-                    tickFormatter={formatMonth}
-                    label={{
-                      value: "Time",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis
-                    domain={["auto", "auto"]}
-                    tickFormatter={(v) => v.toFixed(0)}
-                    width={55}
-                  />
-                  <Tooltip
-                    formatter={(v: number | undefined) => [
-                      (v ?? 0).toFixed(1),
-                      "Price index",
-                    ]}
-                    labelFormatter={(m) =>
-                      `Month ${m} (${formatMonth(m as number)})`
-                    }
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <ReferenceLine
-                    y={100}
-                    stroke="#888"
-                    strokeDasharray="4 3"
-                    label={{
-                      value: "Start (100)",
-                      position: "insideTopLeft",
-                      fontSize: 11,
-                    }}
-                  />
-                  {inputs.dcaMonths > 1 && (
-                    <ReferenceLine
-                      x={inputs.dcaMonths - 1}
-                      stroke={DCA_COLOR}
-                      strokeDasharray="4 3"
+              <LazyChart height={320}>
+                {({
+                  CartesianGrid,
+                  Line,
+                  LineChart,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={pricePath}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="month"
+                      type="number"
+                      domain={[0, horizonMonths]}
+                      tickFormatter={formatMonth}
                       label={{
-                        value: "DCA done",
-                        position: "insideTopLeft",
-                        fontSize: 11,
-                        fill: DCA_COLOR,
+                        value: "Time",
+                        position: "insideBottom",
+                        offset: -12,
                       }}
                     />
-                  )}
-                  <Line
-                    type="monotone"
-                    dataKey="price"
-                    name="Market Index"
-                    stroke="#e67e22"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+                    <YAxis
+                      domain={["auto", "auto"]}
+                      tickFormatter={(v) => v.toFixed(0)}
+                      width={55}
+                    />
+                    <Tooltip
+                      formatter={(v: number | undefined) => [
+                        (v ?? 0).toFixed(1),
+                        "Price index",
+                      ]}
+                      labelFormatter={(m) =>
+                        `Month ${m} (${formatMonth(m as number)})`
+                      }
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <ReferenceLine
+                      y={100}
+                      stroke="#888"
+                      strokeDasharray="4 3"
+                      label={{
+                        value: "Start (100)",
+                        position: "insideTopLeft",
+                        fontSize: 11,
+                      }}
+                    />
+                    {inputs.dcaMonths > 1 && (
+                      <ReferenceLine
+                        x={inputs.dcaMonths - 1}
+                        stroke={DCA_COLOR}
+                        strokeDasharray="4 3"
+                        label={{
+                          value: "DCA done",
+                          position: "insideTopLeft",
+                          fontSize: 11,
+                          fill: DCA_COLOR,
+                        }}
+                      />
+                    )}
+                    <Line
+                      type="monotone"
+                      dataKey="price"
+                      name="Market Index"
+                      stroke="#e67e22"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 All scenarios share the same long-run annualised return (
                 {formatPercent(inputs.marketReturnRate)}), but the path shape

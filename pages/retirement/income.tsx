@@ -14,21 +14,18 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
-import { formatCurrency, formatStateValue, downloadCSV } from "../../src/utils";
+import {
+  formatCurrency,
+  formatStateValue,
+  downloadCSV,
+  formatChartDollar,
+} from "../../src/utils";
 import {
   simulateRetirementIncome,
   summarizeSimulation,
@@ -56,13 +53,6 @@ const CHART_COLORS = {
   tax: "#e74c3c",
   penalty: "#c0392b",
 };
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 const tooltipFormatter = (
   value: number | undefined,
@@ -983,112 +973,123 @@ function RetirementIncome() {
           {chartView === "income" && (
             <div className={shared.chartWrap}>
               <h5 className="text-center mb-3">Annual Income by Source</h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <BarChart
-                  data={rows}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 16 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -8,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={60} />
-                  <Tooltip
-                    formatter={tooltipFormatter}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  {inputs.strategy === "set_withdrawal_rate" && (
-                    <ReferenceLine
-                      y={inputs.desiredAnnualIncome}
-                      stroke="#e74c3c"
-                      strokeDasharray="6 3"
+              <LazyChart height={380}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Legend,
+                  ReferenceLine,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={rows}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 16 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
                       label={{
-                        value: "Target",
-                        position: "insideTopRight",
-                        fill: "#e74c3c",
-                        fontSize: 12,
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -8,
                       }}
                     />
-                  )}
-                  {hasCashData && (
-                    <Bar
-                      dataKey="withdrawalCash"
-                      name="Cash"
-                      stackId="a"
-                      fill={CHART_COLORS.cash}
+                    <YAxis tickFormatter={formatChartDollar} width={60} />
+                    <Tooltip
+                      formatter={tooltipFormatter}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
                     />
-                  )}
-                  <Bar
-                    dataKey="ssIncome"
-                    name="Social Security"
-                    stackId="a"
-                    fill={CHART_COLORS.ss}
-                  />
-                  {hasPensionData && (
+                    <Legend verticalAlign="top" />
+                    {inputs.strategy === "set_withdrawal_rate" && (
+                      <ReferenceLine
+                        y={inputs.desiredAnnualIncome}
+                        stroke="#e74c3c"
+                        strokeDasharray="6 3"
+                        label={{
+                          value: "Target",
+                          position: "insideTopRight",
+                          fill: "#e74c3c",
+                          fontSize: 12,
+                        }}
+                      />
+                    )}
+                    {hasCashData && (
+                      <Bar
+                        dataKey="withdrawalCash"
+                        name="Cash"
+                        stackId="a"
+                        fill={CHART_COLORS.cash}
+                      />
+                    )}
                     <Bar
-                      dataKey="pensionIncome"
-                      name="Pension"
+                      dataKey="ssIncome"
+                      name="Social Security"
                       stackId="a"
-                      fill={CHART_COLORS.pension}
+                      fill={CHART_COLORS.ss}
                     />
-                  )}
-                  {hasOtherData && (
+                    {hasPensionData && (
+                      <Bar
+                        dataKey="pensionIncome"
+                        name="Pension"
+                        stackId="a"
+                        fill={CHART_COLORS.pension}
+                      />
+                    )}
+                    {hasOtherData && (
+                      <Bar
+                        dataKey="otherIncome"
+                        name="Other Income"
+                        stackId="a"
+                        fill={CHART_COLORS.other}
+                      />
+                    )}
+                    {hasBrokerageData && (
+                      <Bar
+                        dataKey="withdrawalBrokerage"
+                        name="Brokerage"
+                        stackId="a"
+                        fill={CHART_COLORS.brokerage}
+                      />
+                    )}
+                    {has401kData && (
+                      <Bar
+                        dataKey="withdrawal401k"
+                        name="Traditional (401k/IRA)"
+                        stackId="a"
+                        fill={CHART_COLORS.k401}
+                      />
+                    )}
+                    {hasRothData && (
+                      <Bar
+                        dataKey="withdrawalRoth"
+                        name="Roth Accounts"
+                        stackId="a"
+                        fill={CHART_COLORS.roth}
+                      />
+                    )}
                     <Bar
-                      dataKey="otherIncome"
-                      name="Other Income"
-                      stackId="a"
-                      fill={CHART_COLORS.other}
-                    />
-                  )}
-                  {hasBrokerageData && (
-                    <Bar
-                      dataKey="withdrawalBrokerage"
-                      name="Brokerage"
-                      stackId="a"
-                      fill={CHART_COLORS.brokerage}
-                    />
-                  )}
-                  {has401kData && (
-                    <Bar
-                      dataKey="withdrawal401k"
-                      name="Traditional (401k/IRA)"
-                      stackId="a"
-                      fill={CHART_COLORS.k401}
-                    />
-                  )}
-                  {hasRothData && (
-                    <Bar
-                      dataKey="withdrawalRoth"
-                      name="Roth Accounts"
-                      stackId="a"
-                      fill={CHART_COLORS.roth}
-                    />
-                  )}
-                  <Bar
-                    dataKey="federalTax"
-                    name="Federal Tax"
-                    stackId="b"
-                    fill={CHART_COLORS.tax}
-                    opacity={0.85}
-                  />
-                  {hasPenaltyData && (
-                    <Bar
-                      dataKey="earlyWithdrawalPenalty"
-                      name="Early W/D Penalty"
+                      dataKey="federalTax"
+                      name="Federal Tax"
                       stackId="b"
-                      fill={CHART_COLORS.penalty}
+                      fill={CHART_COLORS.tax}
                       opacity={0.85}
                     />
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
+                    {hasPenaltyData && (
+                      <Bar
+                        dataKey="earlyWithdrawalPenalty"
+                        name="Early W/D Penalty"
+                        stackId="b"
+                        fill={CHART_COLORS.penalty}
+                        opacity={0.85}
+                      />
+                    )}
+                  </BarChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Right stack (red) shows federal tax and any early withdrawal
                 penalty — separate from income bars.
@@ -1100,73 +1101,83 @@ function RetirementIncome() {
           {chartView === "balances" && (
             <div className={shared.chartWrap}>
               <h5 className="text-center mb-3">Account Balances Over Time</h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <AreaChart
-                  data={rows}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 16 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -8,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={60} />
-                  <Tooltip
-                    formatter={tooltipFormatter}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  {hasCashBalance && (
-                    <Area
-                      type="monotone"
-                      dataKey="balanceCash"
-                      name="Cash"
-                      stackId="1"
-                      stroke={CHART_COLORS.cash}
-                      fill={CHART_COLORS.cash}
-                      fillOpacity={0.7}
+              <LazyChart height={380}>
+                {({
+                  Area,
+                  AreaChart,
+                  CartesianGrid,
+                  Legend,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <AreaChart
+                    data={rows}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 16 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
+                      label={{
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -8,
+                      }}
                     />
-                  )}
-                  {hasBrokerageBalance && (
-                    <Area
-                      type="monotone"
-                      dataKey="balanceBrokerage"
-                      name="Brokerage"
-                      stackId="1"
-                      stroke={CHART_COLORS.brokerage}
-                      fill={CHART_COLORS.brokerage}
-                      fillOpacity={0.7}
+                    <YAxis tickFormatter={formatChartDollar} width={60} />
+                    <Tooltip
+                      formatter={tooltipFormatter}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
                     />
-                  )}
-                  {has401kBalance && (
-                    <Area
-                      type="monotone"
-                      dataKey="balance401k"
-                      name="Traditional (401k/IRA)"
-                      stackId="1"
-                      stroke={CHART_COLORS.k401}
-                      fill={CHART_COLORS.k401}
-                      fillOpacity={0.7}
-                    />
-                  )}
-                  {hasRothBalance && (
-                    <Area
-                      type="monotone"
-                      dataKey="balanceRoth"
-                      name="Roth Accounts"
-                      stackId="1"
-                      stroke={CHART_COLORS.roth}
-                      fill={CHART_COLORS.roth}
-                      fillOpacity={0.7}
-                    />
-                  )}
-                </AreaChart>
-              </ResponsiveContainer>
+                    <Legend verticalAlign="top" />
+                    {hasCashBalance && (
+                      <Area
+                        type="monotone"
+                        dataKey="balanceCash"
+                        name="Cash"
+                        stackId="1"
+                        stroke={CHART_COLORS.cash}
+                        fill={CHART_COLORS.cash}
+                        fillOpacity={0.7}
+                      />
+                    )}
+                    {hasBrokerageBalance && (
+                      <Area
+                        type="monotone"
+                        dataKey="balanceBrokerage"
+                        name="Brokerage"
+                        stackId="1"
+                        stroke={CHART_COLORS.brokerage}
+                        fill={CHART_COLORS.brokerage}
+                        fillOpacity={0.7}
+                      />
+                    )}
+                    {has401kBalance && (
+                      <Area
+                        type="monotone"
+                        dataKey="balance401k"
+                        name="Traditional (401k/IRA)"
+                        stackId="1"
+                        stroke={CHART_COLORS.k401}
+                        fill={CHART_COLORS.k401}
+                        fillOpacity={0.7}
+                      />
+                    )}
+                    {hasRothBalance && (
+                      <Area
+                        type="monotone"
+                        dataKey="balanceRoth"
+                        name="Roth Accounts"
+                        stackId="1"
+                        stroke={CHART_COLORS.roth}
+                        fill={CHART_COLORS.roth}
+                        fillOpacity={0.7}
+                      />
+                    )}
+                  </AreaChart>
+                )}
+              </LazyChart>
             </div>
           )}
 

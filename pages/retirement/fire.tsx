@@ -7,18 +7,17 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
-import { formatCurrency, formatPercent } from "../../src/utils";
+import {
+  formatCurrency,
+  formatPercent,
+  formatChartDollar,
+} from "../../src/utils";
 import { calcFire } from "../../src/utils/fire_utils";
 import type { FireInputs } from "../../src/utils/fire_utils";
 import retirementStyles from "../../styles/Retirement.module.scss";
@@ -31,13 +30,6 @@ const LEAN_COLOR = "#f39c12";
 const FIRE_COLOR = "#2ecc71";
 const FAT_COLOR = "#9b59b6";
 const PORTFOLIO_COLOR = "#2c3e50";
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 const DEFAULT_INPUTS: FireInputs = {
   currentAge: 30,
@@ -340,139 +332,165 @@ const FirePage = () => {
             {/* Portfolio Growth chart */}
             {chartView === "growth" && (
               <div className={shared.chartWrap}>
-                <ResponsiveContainer width="100%" height={320}>
-                  <LineChart
-                    data={yearlyData.filter((d) => d.age <= growthChartMaxAge)}
-                    margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis
-                      dataKey="age"
-                      label={{
-                        value: "Age",
-                        position: "insideBottom",
-                        offset: -2,
-                      }}
-                    />
-                    <YAxis tickFormatter={formatChartDollar} width={60} />
-                    <Tooltip
-                      formatter={(v: number | undefined) => [
-                        formatCurrency(v ?? 0),
-                        "Portfolio",
-                      ]}
-                      labelFormatter={(l) => `Age ${l}`}
-                      contentStyle={tooltipStyle}
-                      labelStyle={tooltipLabelStyle}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="portfolio"
-                      stroke={PORTFOLIO_COLOR}
-                      strokeWidth={2.5}
-                      dot={false}
-                    />
-                    <ReferenceLine
-                      y={milestones.lean}
-                      stroke={LEAN_COLOR}
-                      strokeDasharray="4 2"
-                      label={{
-                        value: "LeanFIRE",
-                        fill: LEAN_COLOR,
-                        fontSize: 11,
-                      }}
-                    />
-                    <ReferenceLine
-                      y={milestones.fire}
-                      stroke={FIRE_COLOR}
-                      strokeDasharray="4 2"
-                      label={{ value: "FIRE", fill: FIRE_COLOR, fontSize: 11 }}
-                    />
-                    <ReferenceLine
-                      y={milestones.fat}
-                      stroke={FAT_COLOR}
-                      strokeDasharray="4 2"
-                      label={{
-                        value: "FatFIRE",
-                        fill: FAT_COLOR,
-                        fontSize: 11,
-                      }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <LazyChart height={320}>
+                  {({
+                    CartesianGrid,
+                    Line,
+                    LineChart,
+                    ReferenceLine,
+                    Tooltip,
+                    XAxis,
+                    YAxis,
+                  }) => (
+                    <LineChart
+                      data={yearlyData.filter(
+                        (d) => d.age <= growthChartMaxAge,
+                      )}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis
+                        dataKey="age"
+                        label={{
+                          value: "Age",
+                          position: "insideBottom",
+                          offset: -2,
+                        }}
+                      />
+                      <YAxis tickFormatter={formatChartDollar} width={60} />
+                      <Tooltip
+                        formatter={(v: number | undefined) => [
+                          formatCurrency(v ?? 0),
+                          "Portfolio",
+                        ]}
+                        labelFormatter={(l) => `Age ${l}`}
+                        contentStyle={tooltipStyle}
+                        labelStyle={tooltipLabelStyle}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="portfolio"
+                        stroke={PORTFOLIO_COLOR}
+                        strokeWidth={2.5}
+                        dot={false}
+                      />
+                      <ReferenceLine
+                        y={milestones.lean}
+                        stroke={LEAN_COLOR}
+                        strokeDasharray="4 2"
+                        label={{
+                          value: "LeanFIRE",
+                          fill: LEAN_COLOR,
+                          fontSize: 11,
+                        }}
+                      />
+                      <ReferenceLine
+                        y={milestones.fire}
+                        stroke={FIRE_COLOR}
+                        strokeDasharray="4 2"
+                        label={{
+                          value: "FIRE",
+                          fill: FIRE_COLOR,
+                          fontSize: 11,
+                        }}
+                      />
+                      <ReferenceLine
+                        y={milestones.fat}
+                        stroke={FAT_COLOR}
+                        strokeDasharray="4 2"
+                        label={{
+                          value: "FatFIRE",
+                          fill: FAT_COLOR,
+                          fontSize: 11,
+                        }}
+                      />
+                    </LineChart>
+                  )}
+                </LazyChart>
               </div>
             )}
 
             {/* Savings Rate Impact chart */}
             {chartView === "sensitivity" && (
               <div className={shared.chartWrap}>
-                <ResponsiveContainer width="100%" height={320}>
-                  <LineChart
-                    data={sensitivityData}
-                    margin={{ top: 10, right: 20, left: 10, bottom: 20 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis
-                      type="number"
-                      dataKey="savingsRate"
-                      domain={[5, 85]}
-                      ticks={Array.from(
-                        new Set([
-                          5,
-                          15,
-                          25,
-                          35,
-                          45,
-                          55,
-                          65,
-                          75,
-                          85,
-                          currentSavingsRatePct,
-                        ]),
-                      ).sort((a, b) => a - b)}
-                      tickFormatter={(v) => `${v}%`}
-                      label={{
-                        value: "Savings Rate (%)",
-                        position: "insideBottom",
-                        offset: -2,
-                      }}
-                    />
-                    <YAxis
-                      label={{
-                        value: "Years to FIRE",
-                        angle: -90,
-                        position: "insideLeft",
-                        offset: 10,
-                      }}
-                    />
-                    <Tooltip
-                      formatter={(v: number | undefined) => [
-                        v !== null && v !== undefined ? `${v} yrs` : "N/A",
-                        "Years to FIRE",
-                      ]}
-                      labelFormatter={(l) => `Savings rate: ${l}%`}
-                      contentStyle={tooltipStyle}
-                      labelStyle={tooltipLabelStyle}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="yearsToFire"
-                      stroke={FIRE_COLOR}
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls={false}
-                    />
-                    <ReferenceLine
-                      x={currentSavingsRatePct}
-                      stroke="#e74c3c"
-                      strokeDasharray="4 2"
-                      label={{
-                        value: "You are here",
-                        fill: "#e74c3c",
-                        fontSize: 11,
-                      }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <LazyChart height={320}>
+                  {({
+                    CartesianGrid,
+                    Line,
+                    LineChart,
+                    ReferenceLine,
+                    Tooltip,
+                    XAxis,
+                    YAxis,
+                  }) => (
+                    <LineChart
+                      data={sensitivityData}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis
+                        type="number"
+                        dataKey="savingsRate"
+                        domain={[5, 85]}
+                        ticks={Array.from(
+                          new Set([
+                            5,
+                            15,
+                            25,
+                            35,
+                            45,
+                            55,
+                            65,
+                            75,
+                            85,
+                            currentSavingsRatePct,
+                          ]),
+                        ).sort((a, b) => a - b)}
+                        tickFormatter={(v) => `${v}%`}
+                        label={{
+                          value: "Savings Rate (%)",
+                          position: "insideBottom",
+                          offset: -2,
+                        }}
+                      />
+                      <YAxis
+                        label={{
+                          value: "Years to FIRE",
+                          angle: -90,
+                          position: "insideLeft",
+                          offset: 10,
+                        }}
+                      />
+                      <Tooltip
+                        formatter={(v: number | undefined) => [
+                          v !== null && v !== undefined ? `${v} yrs` : "N/A",
+                          "Years to FIRE",
+                        ]}
+                        labelFormatter={(l) => `Savings rate: ${l}%`}
+                        contentStyle={tooltipStyle}
+                        labelStyle={tooltipLabelStyle}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="yearsToFire"
+                        stroke={FIRE_COLOR}
+                        strokeWidth={2}
+                        dot={false}
+                        connectNulls={false}
+                      />
+                      <ReferenceLine
+                        x={currentSavingsRatePct}
+                        stroke="#e74c3c"
+                        strokeDasharray="4 2"
+                        label={{
+                          value: "You are here",
+                          fill: "#e74c3c",
+                          fontSize: 11,
+                        }}
+                      />
+                    </LineChart>
+                  )}
+                </LazyChart>
                 <div className={shared.chartNote}>
                   Holding income constant — spending less shrinks your FI number
                   AND increases savings, compounding the effect.

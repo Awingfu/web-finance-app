@@ -6,26 +6,20 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-bootstrap";
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  Rectangle,
-  ResponsiveContainer,
-} from "recharts";
 import type { BarShapeProps } from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+import {
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import { calcWhyInvest, calcCatchUp } from "../../src/utils/why_invest_utils";
 import type { WhyInvestInputs } from "../../src/utils/why_invest_utils";
@@ -40,13 +34,6 @@ const MARKET_COLOR_DARK = "#27ae60";
 const SAVINGS_COLOR = "#3498db";
 const CONTRIB_COLOR = "#95a5a6";
 const CATCHUP_COLOR = "#e67e22";
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 type ChartView = "growth" | "delay" | "catchup";
 
@@ -80,9 +67,6 @@ export default function WhyInvest() {
     key: K,
     value: WhyInvestInputs[K],
   ) => setInputs((prev) => ({ ...prev, [key]: value }));
-
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
 
   const result = useMemo(() => calcWhyInvest(inputs), [inputs]);
 
@@ -471,58 +455,68 @@ export default function WhyInvest() {
                   </span>
                 )}
               </h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <LineChart
-                  data={result.yearlyData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(age) => `Age ${age}`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Line
-                    type="monotone"
-                    dataKey="market"
-                    name="Market Portfolio"
-                    stroke={MARKET_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="savings"
-                    name="Savings Account"
-                    stroke={SAVINGS_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="contributions"
-                    name="Contributions Only"
-                    stroke={CONTRIB_COLOR}
-                    strokeWidth={1.5}
-                    strokeDasharray="5 3"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <LazyChart height={380}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Line,
+                  LineChart,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={result.yearlyData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
+                      label={{
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(age) => `Age ${age}`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Line
+                      type="monotone"
+                      dataKey="market"
+                      name="Market Portfolio"
+                      stroke={MARKET_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="savings"
+                      name="Savings Account"
+                      stroke={SAVINGS_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="contributions"
+                      name="Contributions Only"
+                      stroke={CONTRIB_COLOR}
+                      strokeWidth={1.5}
+                      strokeDasharray="5 3"
+                      dot={false}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 The gap between the colored lines and the dashed gray line are
                 gains from compounding.
@@ -645,51 +639,61 @@ export default function WhyInvest() {
                   </span>
                 )}
               </h5>
-              <ResponsiveContainer width="100%" height={340}>
-                <LineChart
-                  data={catchUp.catchUpData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="age"
-                    label={{
-                      value: "Age",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(age) => `Age ${age}`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Line
-                    type="monotone"
-                    dataKey="userPath"
-                    name={`Your path (age ${inputs.currentAge}, ${formatCurrency(annualContrib)}/yr)`}
-                    stroke={MARKET_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                    connectNulls={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="catchUpPath"
-                    name={`Age ${clampedCompAge} path (${formatCurrency(catchUp.catchUpContrib)}/yr)`}
-                    stroke={CATCHUP_COLOR}
-                    strokeWidth={2}
-                    dot={false}
-                    connectNulls={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <LazyChart height={340}>
+                {({
+                  CartesianGrid,
+                  Legend,
+                  Line,
+                  LineChart,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <LineChart
+                    data={catchUp.catchUpData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="age"
+                      label={{
+                        value: "Age",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(age) => `Age ${age}`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Line
+                      type="monotone"
+                      dataKey="userPath"
+                      name={`Your path (age ${inputs.currentAge}, ${formatCurrency(annualContrib)}/yr)`}
+                      stroke={MARKET_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                      connectNulls={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="catchUpPath"
+                      name={`Age ${clampedCompAge} path (${formatCurrency(catchUp.catchUpContrib)}/yr)`}
+                      stroke={CATCHUP_COLOR}
+                      strokeWidth={2}
+                      dot={false}
+                      connectNulls={false}
+                    />
+                  </LineChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 Both paths reach the same value (
                 {formatCurrency(result.finalMarket)}) at age{" "}
@@ -711,66 +715,79 @@ export default function WhyInvest() {
               <h5 className="text-center mb-3">
                 Cost of Waiting — Final Balance at Age {inputs.retirementAge}
               </h5>
-              <ResponsiveContainer width="100%" height={380}>
-                <BarChart
-                  data={result.delayData}
-                  margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis
-                    dataKey="startAge"
-                    label={{
-                      value: "Age You Start Investing",
-                      position: "insideBottom",
-                      offset: -12,
-                    }}
-                  />
-                  <YAxis tickFormatter={formatChartDollar} width={65} />
-                  <Tooltip
-                    formatter={(
-                      value: number | undefined,
-                      name: string | undefined,
-                    ) => [formatCurrency(value ?? 0), name ?? ""]}
-                    labelFormatter={(age) => `Start age: ${age}`}
-                    contentStyle={tooltipStyle}
-                    labelStyle={tooltipLabelStyle}
-                    itemStyle={tooltipLabelStyle}
-                  />
-                  <Legend verticalAlign="top" />
-                  <Bar
-                    dataKey="market"
-                    name="Market Portfolio"
-                    fill={MARKET_COLOR}
-                    shape={(props: BarShapeProps) => {
-                      const entry = result.delayData[props.index];
-                      return (
-                        <Rectangle
-                          {...props}
-                          fill={
-                            entry?.isCurrent ? MARKET_COLOR_DARK : MARKET_COLOR
-                          }
-                          fillOpacity={entry?.isCurrent ? 1 : 0.65}
-                        />
-                      );
-                    }}
-                  />
-                  <Bar
-                    dataKey="savings"
-                    name="Savings Account"
-                    fill={SAVINGS_COLOR}
-                    shape={(props: BarShapeProps) => {
-                      const entry = result.delayData[props.index];
-                      return (
-                        <Rectangle
-                          {...props}
-                          fill={SAVINGS_COLOR}
-                          fillOpacity={entry?.isCurrent ? 1 : 0.65}
-                        />
-                      );
-                    }}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <LazyChart height={380}>
+                {({
+                  Bar,
+                  BarChart,
+                  CartesianGrid,
+                  Legend,
+                  Rectangle,
+                  Tooltip,
+                  XAxis,
+                  YAxis,
+                }) => (
+                  <BarChart
+                    data={result.delayData}
+                    margin={{ top: 10, right: 20, left: 10, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis
+                      dataKey="startAge"
+                      label={{
+                        value: "Age You Start Investing",
+                        position: "insideBottom",
+                        offset: -12,
+                      }}
+                    />
+                    <YAxis tickFormatter={formatChartDollar} width={65} />
+                    <Tooltip
+                      formatter={(
+                        value: number | undefined,
+                        name: string | undefined,
+                      ) => [formatCurrency(value ?? 0), name ?? ""]}
+                      labelFormatter={(age) => `Start age: ${age}`}
+                      contentStyle={tooltipStyle}
+                      labelStyle={tooltipLabelStyle}
+                      itemStyle={tooltipLabelStyle}
+                    />
+                    <Legend verticalAlign="top" />
+                    <Bar
+                      dataKey="market"
+                      name="Market Portfolio"
+                      fill={MARKET_COLOR}
+                      shape={(props: BarShapeProps) => {
+                        const entry = result.delayData[props.index];
+                        return (
+                          <Rectangle
+                            {...props}
+                            fill={
+                              entry?.isCurrent
+                                ? MARKET_COLOR_DARK
+                                : MARKET_COLOR
+                            }
+                            fillOpacity={entry?.isCurrent ? 1 : 0.65}
+                          />
+                        );
+                      }}
+                    />
+                    <Bar
+                      dataKey="savings"
+                      name="Savings Account"
+                      fill={SAVINGS_COLOR}
+                      shape={(props: BarShapeProps) => {
+                        const entry = result.delayData[props.index];
+                        return (
+                          <Rectangle
+                            {...props}
+                            fill={SAVINGS_COLOR}
+                            fillOpacity={entry?.isCurrent ? 1 : 0.65}
+                          />
+                        );
+                      }}
+                    />
+                  </BarChart>
+                )}
+              </LazyChart>
               <p className={shared.chartNote}>
                 {inputs.startingBalance > 0
                   ? `Current portfolio (${formatCurrency(inputs.startingBalance)}) compounds to retirement in all scenarios.`

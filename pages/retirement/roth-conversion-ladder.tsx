@@ -9,24 +9,18 @@ import {
   ToggleButtonGroup,
 } from "react-bootstrap";
 import {
-  BarChart,
-  Bar,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-  ResponsiveContainer,
-} from "recharts";
-import { Header, Footer, TooltipOnHover } from "../../src/components";
+  Header,
+  Footer,
+  LazyChart,
+  TooltipOnHover,
+} from "../../src/components";
 import { useChartTooltipProps } from "../../src/utils/ThemeContext";
 import {
   formatCurrency,
   formatPercent,
   formatStateValue,
+  clamp,
+  formatChartDollar,
 } from "../../src/utils";
 import {
   simulateConversionLadder,
@@ -61,13 +55,6 @@ const SEASONED_COLOR = "#2ecc71";
 const TRAD_COLOR = "#e67e22";
 const REF_COLOR = "#e74c3c";
 const CONVERSION_END_COLOR = "#95a5a6";
-
-const formatChartDollar = (v: number) =>
-  v >= 1_000_000
-    ? `$${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1_000
-      ? `$${(v / 1_000).toFixed(0)}k`
-      : `$${v.toFixed(0)}`;
 
 type TablePreset = PresetId | "custom";
 
@@ -151,9 +138,6 @@ export default function RothConversionLadder() {
 
   const setField = <K extends keyof CoreInputs>(key: K, value: CoreInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
-
-  const clamp = (v: number, min: number, max: number) =>
-    isNaN(v) ? min : Math.min(max, Math.max(min, v));
 
   // ── Derived tax table ──────────────────────────────────────────────────────
   const taxTable = useMemo<RetirementTaxTable>(() => {
@@ -863,68 +847,80 @@ export default function RothConversionLadder() {
             <>
               <p className={shared.chartSubtitle}>Conversion Rungs</p>
               <div className={shared.chartWrap}>
-                <ResponsiveContainer width="100%" height={260}>
-                  <BarChart
-                    data={ladderChartData}
-                    margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="age" />
-                    <YAxis tickFormatter={formatChartDollar} width={55} />
-                    <Tooltip
-                      formatter={(
-                        value: number | undefined,
-                        name: string | undefined,
-                      ) => {
-                        const v = value ?? 0;
-                        return [formatCurrency(v), name ?? ""];
-                      }}
-                      content={({ active, payload, label }) => {
-                        if (!active || !payload || payload.length === 0)
-                          return null;
-                        const d = payload[0]?.payload;
-                        return (
-                          <div
-                            style={{
-                              background: "var(--bs-body-bg)",
-                              border: "1px solid var(--bs-border-color)",
-                              padding: "10px 14px",
-                              borderRadius: 6,
-                              fontSize: "0.85rem",
-                            }}
-                          >
-                            <strong>Age {label}</strong>
-                            <div>Amount: {formatCurrency(d?.amount ?? 0)}</div>
-                            <div>Tax paid: {formatCurrency(d?.tax ?? 0)}</div>
-                            <div>
-                              Effective rate:{" "}
-                              {formatPercent(d?.effectiveTaxRate ?? 0)}
+                <LazyChart height={260}>
+                  {({
+                    Bar,
+                    BarChart,
+                    CartesianGrid,
+                    ReferenceLine,
+                    Tooltip,
+                    XAxis,
+                    YAxis,
+                  }) => (
+                    <BarChart
+                      data={ladderChartData}
+                      margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                      <XAxis dataKey="age" />
+                      <YAxis tickFormatter={formatChartDollar} width={55} />
+                      <Tooltip
+                        formatter={(
+                          value: number | undefined,
+                          name: string | undefined,
+                        ) => {
+                          const v = value ?? 0;
+                          return [formatCurrency(v), name ?? ""];
+                        }}
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload || payload.length === 0)
+                            return null;
+                          const d = payload[0]?.payload;
+                          return (
+                            <div
+                              style={{
+                                background: "var(--bs-body-bg)",
+                                border: "1px solid var(--bs-border-color)",
+                                padding: "10px 14px",
+                                borderRadius: 6,
+                                fontSize: "0.85rem",
+                              }}
+                            >
+                              <strong>Age {label}</strong>
+                              <div>
+                                Amount: {formatCurrency(d?.amount ?? 0)}
+                              </div>
+                              <div>Tax paid: {formatCurrency(d?.tax ?? 0)}</div>
+                              <div>
+                                Effective rate:{" "}
+                                {formatPercent(d?.effectiveTaxRate ?? 0)}
+                              </div>
+                              <div>
+                                Available from: age {d?.availableAge ?? "—"}
+                              </div>
                             </div>
-                            <div>
-                              Available from: age {d?.availableAge ?? "—"}
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                    <ReferenceLine
-                      x={result.firstWithdrawalAge}
-                      stroke={REF_COLOR}
-                      strokeDasharray="4 4"
-                      label={{
-                        value: "First access",
-                        position: "insideTopRight",
-                        fontSize: 11,
-                        fill: REF_COLOR,
-                      }}
-                    />
-                    <Bar
-                      dataKey="amount"
-                      fill={SEASONED_COLOR}
-                      name="Conversion amount"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                          );
+                        }}
+                      />
+                      <ReferenceLine
+                        x={result.firstWithdrawalAge}
+                        stroke={REF_COLOR}
+                        strokeDasharray="4 4"
+                        label={{
+                          value: "First access",
+                          position: "insideTopRight",
+                          fontSize: 11,
+                          fill: REF_COLOR,
+                        }}
+                      />
+                      <Bar
+                        dataKey="amount"
+                        fill={SEASONED_COLOR}
+                        name="Conversion amount"
+                      />
+                    </BarChart>
+                  )}
+                </LazyChart>
                 <p className={shared.chartNote}>
                   Each bar = one conversion rung · Hover for tax and
                   available-from age · Dashed line = first penalty-free access
@@ -944,71 +940,82 @@ export default function RothConversionLadder() {
           {/* Chart 2: Balance Trajectory */}
           <p className={shared.chartSubtitle}>Balance Trajectory</p>
           <div className={shared.chartWrap}>
-            <ResponsiveContainer width="100%" height={280}>
-              <AreaChart
-                data={balanceChartData}
-                margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="age" />
-                <YAxis tickFormatter={formatChartDollar} width={55} />
-                <Tooltip
-                  formatter={(
-                    value: number | undefined,
-                    name: string | undefined,
-                  ) => [formatCurrency(value ?? 0), name ?? ""]}
-                  contentStyle={tooltipStyle}
-                  labelStyle={tooltipLabelStyle}
-                />
-                <Legend />
-                <ReferenceLine
-                  x={result.firstWithdrawalAge}
-                  stroke={REF_COLOR}
-                  strokeDasharray="4 4"
-                  label={{
-                    value: "First access",
-                    position: "insideTopRight",
-                    fontSize: 11,
-                    fill: REF_COLOR,
-                  }}
-                />
-                <ReferenceLine
-                  x={inputs.conversionEndAge}
-                  stroke={CONVERSION_END_COLOR}
-                  strokeDasharray="4 4"
-                  label={{
-                    value: "Conversions end",
-                    position: "insideTopRight",
-                    fontSize: 11,
-                    fill: CONVERSION_END_COLOR,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="rothBalance"
-                  stroke={ROTH_COLOR}
-                  fill={ROTH_COLOR}
-                  fillOpacity={0.15}
-                  name="Roth Balance"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="totalSeasonedToDate"
-                  stroke={SEASONED_COLOR}
-                  fill={SEASONED_COLOR}
-                  fillOpacity={0.2}
-                  name="Seasoned Basis"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="traditionalBalance"
-                  stroke={TRAD_COLOR}
-                  fill={TRAD_COLOR}
-                  fillOpacity={0.15}
-                  name="Traditional Balance"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            <LazyChart height={280}>
+              {({
+                Area,
+                AreaChart,
+                CartesianGrid,
+                Legend,
+                ReferenceLine,
+                Tooltip,
+                XAxis,
+                YAxis,
+              }) => (
+                <AreaChart
+                  data={balanceChartData}
+                  margin={{ top: 10, right: 20, left: 10, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                  <XAxis dataKey="age" />
+                  <YAxis tickFormatter={formatChartDollar} width={55} />
+                  <Tooltip
+                    formatter={(
+                      value: number | undefined,
+                      name: string | undefined,
+                    ) => [formatCurrency(value ?? 0), name ?? ""]}
+                    contentStyle={tooltipStyle}
+                    labelStyle={tooltipLabelStyle}
+                  />
+                  <Legend />
+                  <ReferenceLine
+                    x={result.firstWithdrawalAge}
+                    stroke={REF_COLOR}
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "First access",
+                      position: "insideTopRight",
+                      fontSize: 11,
+                      fill: REF_COLOR,
+                    }}
+                  />
+                  <ReferenceLine
+                    x={inputs.conversionEndAge}
+                    stroke={CONVERSION_END_COLOR}
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "Conversions end",
+                      position: "insideTopRight",
+                      fontSize: 11,
+                      fill: CONVERSION_END_COLOR,
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="rothBalance"
+                    stroke={ROTH_COLOR}
+                    fill={ROTH_COLOR}
+                    fillOpacity={0.15}
+                    name="Roth Balance"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="totalSeasonedToDate"
+                    stroke={SEASONED_COLOR}
+                    fill={SEASONED_COLOR}
+                    fillOpacity={0.2}
+                    name="Seasoned Basis"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="traditionalBalance"
+                    stroke={TRAD_COLOR}
+                    fill={TRAD_COLOR}
+                    fillOpacity={0.15}
+                    name="Traditional Balance"
+                  />
+                </AreaChart>
+              )}
+            </LazyChart>
             <p className={shared.chartNote}>
               Blue = Roth total · Green = penalty-free conversion basis · Orange
               = Traditional total · Note: RMDs are not modeled here

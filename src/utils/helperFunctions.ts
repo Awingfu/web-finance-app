@@ -62,3 +62,15 @@ export const downloadCSV = (
   link.click();
   URL.revokeObjectURL(url);
 };
+
+/** Short dollar amounts for chart axes: $950, $25k, $1.3M */
+export const formatChartDollar = (v: number): string =>
+  v >= 1_000_000
+    ? `$${(v / 1_000_000).toFixed(1)}M`
+    : v >= 1_000
+      ? `$${(v / 1_000).toFixed(0)}k`
+      : `$${v.toFixed(0)}`;
+
+/** Keep a number within a range. An empty input (NaN) becomes the minimum. */
+export const clamp = (v: number, min: number, max: number): number =>
+  isNaN(v) ? min : Math.min(max, Math.max(min, v));
